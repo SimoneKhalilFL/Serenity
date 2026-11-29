@@ -2,37 +2,6 @@
   "posts": [
     {
       "date": "2026-09-10",
-      "postedAt": "2026-09-10T17:38:01.071Z",
-      "surface": "feed",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 5,
-      "propertyName": "Westlight",
-      "assetId": "feed-wl-movie-evening",
-      "family": "post-wl-movie-evening-feed",
-      "burns": [
-        "post-wl-movie-evening-feed"
-      ],
-      "fingerprint": "feed|feed-wl-movie-evening|docs/social/schedule-ready/posts/post-wl-movie-evening-4x5.jpg",
-      "campaign": "feed-lifestyle-2026-09",
-      "imageUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/posts/post-wl-movie-evening-4x5.jpg",
-      "videoUrl": null,
-      "photoRel": "docs/social/schedule-ready/posts/post-wl-movie-evening-4x5.jpg",
-      "videoRel": null,
-      "caption": "Reserved for you.\n\nA quiet dinner, then the water again. Westlight. Miramar Beach.\n\nOpen nights: September 19–23.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=feed-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [
-        "September 19–23"
-      ],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "274457265757585_122244505478295768",
-      "facebookError": null,
-      "instagramMediaId": "18103026509201525",
-      "instagramError": null
-    },
-    {
-      "date": "2026-09-10",
       "postedAt": "2026-09-10T19:26:21.288Z",
       "surface": "story",
       "slot": "lifestyle",
@@ -6143,6 +6112,37 @@
       "facebookPostId": "274457265757585_122256018998295768",
       "facebookError": null,
       "instagramMediaId": "18158799523529907",
+      "instagramError": null
+    },
+    {
+      "date": "2026-11-29",
+      "postedAt": "2026-11-29T22:58:20.638Z",
+      "surface": "story",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 5,
+      "propertyName": "Westlight",
+      "assetId": "gen-story-5-ms-diningroom-4",
+      "family": "gen-ms-diningroom-4",
+      "burns": [
+        "gen-ms-diningroom-4"
+      ],
+      "fingerprint": "story|gen-story-5-ms-diningroom-4|images/lodging/MS-DiningRoom-4.png",
+      "campaign": "story-lifestyle-2026-11",
+      "imageUrl": "https://stayatflorida.com/images/lodging/MS-DiningRoom-4.png",
+      "videoUrl": null,
+      "photoRel": "images/lodging/MS-DiningRoom-4.png",
+      "videoRel": null,
+      "caption": "Stay for this.\n\nOwner-hosted on Florida's Gulf Coast.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=story-lifestyle-2026-11\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [],
+      "origin": "generate",
+      "sources": [
+        "images/lodging/MS-DiningRoom-4.png"
+      ],
+      "facebookPostId": "1828750825030898",
+      "facebookError": null,
+      "instagramMediaId": "18149819089588471",
       "instagramError": null
     }
   ]
