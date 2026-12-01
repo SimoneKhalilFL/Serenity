@@ -1,35 +1,6 @@
 {
   "posts": [
     {
-      "date": "2026-09-10",
-      "postedAt": "2026-09-10T23:35:00.449Z",
-      "surface": "reel",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 5,
-      "propertyName": "Westlight",
-      "assetId": "reel-wl-movie-day",
-      "family": "wl-movie-day",
-      "burns": [
-        "wl-movie-day"
-      ],
-      "fingerprint": "reel|reel-wl-movie-day|docs/social/schedule-ready/reels/reel-wl-movie-day.mp4",
-      "campaign": "reel-lifestyle-2026-09",
-      "imageUrl": null,
-      "videoUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/reels/reel-wl-movie-day.mp4",
-      "photoRel": null,
-      "videoRel": "docs/social/schedule-ready/reels/reel-wl-movie-day.mp4",
-      "caption": "What a beach condo should actually feel like\n\nA real kitchen. Room to linger. Westlight. Miramar Beach.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=reel-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "1572736770989267",
-      "facebookError": null,
-      "instagramMediaId": "18024155555857816",
-      "instagramError": null
-    },
-    {
       "date": "2026-09-11",
       "postedAt": "2026-09-11T17:41:34.501Z",
       "surface": "feed",
@@ -6147,6 +6118,37 @@
       "facebookPostId": "274457265757585_122256294230295768",
       "facebookError": null,
       "instagramMediaId": "18122080312798587",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-01",
+      "postedAt": "2026-12-01T07:28:25.169Z",
+      "surface": "story",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 5,
+      "propertyName": "Westlight",
+      "assetId": "gen-story-5-ms-diningroom-5",
+      "family": "gen-ms-diningroom-5",
+      "burns": [
+        "gen-ms-diningroom-5"
+      ],
+      "fingerprint": "story|gen-story-5-ms-diningroom-5|images/lodging/MS-DiningRoom-5.png",
+      "campaign": "story-lifestyle-2026-12",
+      "imageUrl": "https://stayatflorida.com/images/lodging/MS-DiningRoom-5.png",
+      "videoUrl": null,
+      "photoRel": "images/lodging/MS-DiningRoom-5.png",
+      "videoRel": null,
+      "caption": "The Gulf is the amenity.\n\nCome back sandy.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=story-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [],
+      "origin": "generate",
+      "sources": [
+        "images/lodging/MS-DiningRoom-5.png"
+      ],
+      "facebookPostId": "1433766695411349",
+      "facebookError": null,
+      "instagramMediaId": "17995674162086777",
       "instagramError": null
     }
   ]
