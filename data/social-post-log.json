@@ -2,35 +2,6 @@
   "posts": [
     {
       "date": "2026-09-10",
-      "postedAt": "2026-09-10T19:26:21.288Z",
-      "surface": "story",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 5,
-      "propertyName": "Westlight",
-      "assetId": "story-wl-movie-stay",
-      "family": "post-wl-movie-stay-story",
-      "burns": [
-        "post-wl-movie-stay-story"
-      ],
-      "fingerprint": "story|story-wl-movie-stay|docs/social/schedule-ready/posts/post-wl-movie-stay-9x16.jpg",
-      "campaign": "story-lifestyle-2026-09",
-      "imageUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/posts/post-wl-movie-stay-9x16.jpg",
-      "videoUrl": null,
-      "photoRel": "docs/social/schedule-ready/posts/post-wl-movie-stay-9x16.jpg",
-      "videoRel": null,
-      "caption": "Sleep here. Wake up by the Gulf.\n\nBeach days are better when a real bedroom is waiting. Westlight.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=story-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "1108779861712346",
-      "facebookError": null,
-      "instagramMediaId": "18094054616407785",
-      "instagramError": null
-    },
-    {
-      "date": "2026-09-10",
       "postedAt": "2026-09-10T23:35:00.449Z",
       "surface": "reel",
       "slot": "lifestyle",
@@ -6143,6 +6114,39 @@
       "facebookPostId": "1828750825030898",
       "facebookError": null,
       "instagramMediaId": "18149819089588471",
+      "instagramError": null
+    },
+    {
+      "date": "2026-11-30",
+      "postedAt": "2026-12-01T04:34:22.977Z",
+      "surface": "feed",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 4,
+      "propertyName": "Twenty First",
+      "assetId": "gen-feed-4-tw-03-kitchen",
+      "family": "gen-tw-03-kitchen",
+      "burns": [
+        "gen-tw-03-kitchen"
+      ],
+      "fingerprint": "feed|gen-feed-4-tw-03-kitchen|images/lodging/tw-03-kitchen.jpg",
+      "campaign": "feed-lifestyle-2026-11",
+      "imageUrl": "https://stayatflorida.com/images/lodging/tw-03-kitchen.jpg",
+      "videoUrl": null,
+      "photoRel": "images/lodging/tw-03-kitchen.jpg",
+      "videoRel": null,
+      "caption": "The view does the talking.\n\nGulf-front, owner-hosted. The water stays in the frame.\n\nOpen nights: November 30 – December 30.\n\nTwenty First. Panama City Beach.\n\nPlan your stay → https://stayatflorida.com/listing-4.html?utm_source=social&utm_medium=social&utm_campaign=feed-lifestyle-2026-11\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [
+        "November 30 – December 30"
+      ],
+      "origin": "generate",
+      "sources": [
+        "images/lodging/tw-03-kitchen.jpg"
+      ],
+      "facebookPostId": "274457265757585_122256294230295768",
+      "facebookError": null,
+      "instagramMediaId": "18122080312798587",
       "instagramError": null
     }
   ]
