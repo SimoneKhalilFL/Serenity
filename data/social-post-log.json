@@ -2,38 +2,6 @@
   "posts": [
     {
       "date": "2026-09-11",
-      "postedAt": "2026-09-11T17:41:34.501Z",
-      "surface": "feed",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 4,
-      "propertyName": "Twenty First",
-      "assetId": "feed-tw-movie-stay",
-      "family": "post-tw-movie-stay-feed",
-      "burns": [
-        "post-tw-movie-stay-feed"
-      ],
-      "fingerprint": "feed|feed-tw-movie-stay|docs/social/schedule-ready/posts/post-tw-movie-stay-4x5.jpg",
-      "campaign": "feed-lifestyle-2026-09",
-      "imageUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/posts/post-tw-movie-stay-4x5.jpg",
-      "videoUrl": null,
-      "photoRel": "docs/social/schedule-ready/posts/post-tw-movie-stay-4x5.jpg",
-      "videoRel": null,
-      "caption": "Come inside.\n\nA real bedroom and bunks after the beach. Twenty First is built for lingering.\n\nOpen nights: September 11–23; October 4–9.\n\nTwenty First. Panama City Beach.\n\nPlan your stay → https://stayatflorida.com/listing-4.html?utm_source=social&utm_medium=social&utm_campaign=feed-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [
-        "September 11–23",
-        "October 4–9"
-      ],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "274457265757585_122244606224295768",
-      "facebookError": null,
-      "instagramMediaId": "17901968736353541",
-      "instagramError": null
-    },
-    {
-      "date": "2026-09-11",
       "postedAt": "2026-09-11T19:24:11.546Z",
       "surface": "story",
       "slot": "lifestyle",
@@ -6149,6 +6117,39 @@
       "facebookPostId": "1433766695411349",
       "facebookError": null,
       "instagramMediaId": "17995674162086777",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-02",
+      "postedAt": "2026-12-02T12:21:47.668Z",
+      "surface": "feed",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 5,
+      "propertyName": "Westlight",
+      "assetId": "gen-feed-5-ms-guestbedroom-1",
+      "family": "gen-ms-guestbedroom-1",
+      "burns": [
+        "gen-ms-guestbedroom-1"
+      ],
+      "fingerprint": "feed|gen-feed-5-ms-guestbedroom-1|images/lodging/MS-GuestBedroom-1.png",
+      "campaign": "feed-lifestyle-2026-12",
+      "imageUrl": "https://stayatflorida.com/images/lodging/MS-GuestBedroom-1.png",
+      "videoUrl": null,
+      "photoRel": "images/lodging/MS-GuestBedroom-1.png",
+      "videoRel": null,
+      "caption": "Keep the balcony door open.\n\nCoffee, then the water. That is the morning.\n\nOpen nights: December 2 – January 1.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=feed-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [
+        "December 2 – January 1"
+      ],
+      "origin": "generate",
+      "sources": [
+        "images/lodging/MS-GuestBedroom-1.png"
+      ],
+      "facebookPostId": "274457265757585_122256532634295768",
+      "facebookError": null,
+      "instagramMediaId": "18111067466309842",
       "instagramError": null
     }
   ]
