@@ -2,37 +2,6 @@
   "posts": [
     {
       "date": "2026-09-16",
-      "postedAt": "2026-09-16T18:04:24.585Z",
-      "surface": "feed",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 5,
-      "propertyName": "Westlight",
-      "assetId": "feed-wl-movie-gulf",
-      "family": "post-wl-movie-gulf-feed",
-      "burns": [
-        "post-wl-movie-gulf-feed"
-      ],
-      "fingerprint": "feed|feed-wl-movie-gulf|docs/social/schedule-ready/posts/post-wl-movie-gulf-4x5.jpg",
-      "campaign": "feed-lifestyle-2026-09",
-      "imageUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/posts/post-wl-movie-gulf-4x5.jpg",
-      "videoUrl": null,
-      "photoRel": "docs/social/schedule-ready/posts/post-wl-movie-gulf-4x5.jpg",
-      "videoRel": null,
-      "caption": "Keep the Gulf in the frame.\n\nWestlight looks out over Miramar Beach like this all week.\n\nOpen nights: September 19–23.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=feed-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [
-        "September 19–23"
-      ],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "274457265757585_122245066262295768",
-      "facebookError": null,
-      "instagramMediaId": "18123643034491428",
-      "instagramError": null
-    },
-    {
-      "date": "2026-09-16",
       "postedAt": "2026-09-16T19:50:38.633Z",
       "surface": "story",
       "slot": "lifestyle",
@@ -6176,6 +6145,37 @@
       "facebookPostId": "274457265757585_122257658486295768",
       "facebookError": null,
       "instagramMediaId": "18133519294798552",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-10",
+      "postedAt": "2026-12-10T06:32:41.389Z",
+      "surface": "story",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 5,
+      "propertyName": "Westlight",
+      "assetId": "gen-story-5-ms-02-gym",
+      "family": "gen-ms-02-gym",
+      "burns": [
+        "gen-ms-02-gym"
+      ],
+      "fingerprint": "story|gen-story-5-ms-02-gym|images/lodging/ms-02-gym.jpg",
+      "campaign": "story-lifestyle-2026-12",
+      "imageUrl": "https://stayatflorida.com/images/lodging/ms-02-gym.jpg",
+      "videoUrl": null,
+      "photoRel": "images/lodging/ms-02-gym.jpg",
+      "videoRel": null,
+      "caption": "The Gulf is the amenity.\n\nCome back sandy.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=story-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [],
+      "origin": "generate",
+      "sources": [
+        "images/lodging/ms-02-gym.jpg"
+      ],
+      "facebookPostId": "1204363932016799",
+      "facebookError": null,
+      "instagramMediaId": "17959638303315987",
       "instagramError": null
     }
   ]
