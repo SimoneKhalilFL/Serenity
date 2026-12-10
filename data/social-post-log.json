@@ -1,37 +1,6 @@
 {
   "posts": [
     {
-      "date": "2026-09-15",
-      "postedAt": "2026-09-15T23:52:10.690Z",
-      "surface": "reel",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 4,
-      "propertyName": "Twenty First",
-      "assetId": "reel-tw-movie-balcony",
-      "family": "tw-movie-balcony",
-      "burns": [
-        "tw-movie-balcony",
-        "tw-coffee",
-        "tw-balcony-day-reel"
-      ],
-      "fingerprint": "reel|reel-tw-movie-balcony|docs/social/schedule-ready/reels/reel-tw-movie-balcony.mp4",
-      "campaign": "reel-lifestyle-2026-09",
-      "imageUrl": null,
-      "videoUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/reels/reel-tw-movie-balcony.mp4",
-      "photoRel": null,
-      "videoRel": "docs/social/schedule-ready/reels/reel-tw-movie-balcony.mp4",
-      "caption": "This could be your morning.\n\nCoffee on the balcony. The Gulf does the rest. Twenty First.\n\nTwenty First. Panama City Beach.\n\nPlan your stay → https://stayatflorida.com/listing-4.html?utm_source=social&utm_medium=social&utm_campaign=reel-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "1074070108765612",
-      "facebookError": null,
-      "instagramMediaId": "18096593762549838",
-      "instagramError": null
-    },
-    {
       "date": "2026-09-16",
       "postedAt": "2026-09-16T18:04:24.585Z",
       "surface": "feed",
@@ -6174,6 +6143,39 @@
       "facebookPostId": "1551960873428097",
       "facebookError": null,
       "instagramMediaId": "17994554322079427",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-09",
+      "postedAt": "2026-12-10T04:58:47.626Z",
+      "surface": "feed",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 4,
+      "propertyName": "Twenty First",
+      "assetId": "gen-feed-4-tw-master-02",
+      "family": "gen-tw-master-02",
+      "burns": [
+        "gen-tw-master-02"
+      ],
+      "fingerprint": "feed|gen-feed-4-tw-master-02|images/lodging/tw-master-02.png",
+      "campaign": "feed-lifestyle-2026-12",
+      "imageUrl": "https://stayatflorida.com/images/lodging/tw-master-02.png",
+      "videoUrl": null,
+      "photoRel": "images/lodging/tw-master-02.png",
+      "videoRel": null,
+      "caption": "Keep the balcony door open.\n\nCoffee, then the water. That is the morning.\n\nOpen nights: December 9 – January 8.\n\nTwenty First. Panama City Beach.\n\nPlan your stay → https://stayatflorida.com/listing-4.html?utm_source=social&utm_medium=social&utm_campaign=feed-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [
+        "December 9 – January 8"
+      ],
+      "origin": "generate",
+      "sources": [
+        "images/lodging/tw-master-02.png"
+      ],
+      "facebookPostId": "274457265757585_122257658486295768",
+      "facebookError": null,
+      "instagramMediaId": "18133519294798552",
       "instagramError": null
     }
   ]
