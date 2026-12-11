@@ -2,35 +2,6 @@
   "posts": [
     {
       "date": "2026-09-16",
-      "postedAt": "2026-09-16T19:50:38.633Z",
-      "surface": "story",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 5,
-      "propertyName": "Westlight",
-      "assetId": "story-wl-movie-sunset",
-      "family": "post-wl-movie-sunset-story",
-      "burns": [
-        "post-wl-movie-sunset-story"
-      ],
-      "fingerprint": "story|story-wl-movie-sunset|docs/social/schedule-ready/posts/post-wl-movie-sunset-9x16.jpg",
-      "campaign": "story-lifestyle-2026-09",
-      "imageUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/posts/post-wl-movie-sunset-9x16.jpg",
-      "videoUrl": null,
-      "photoRel": "docs/social/schedule-ready/posts/post-wl-movie-sunset-9x16.jpg",
-      "videoRel": null,
-      "caption": "Tonight's entertainment.\n\nNo reservations required. Westlight looks west for a reason.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=story-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "1826792408502931",
-      "facebookError": null,
-      "instagramMediaId": "18116813042057259",
-      "instagramError": null
-    },
-    {
-      "date": "2026-09-16",
       "postedAt": "2026-09-16T23:59:44.085Z",
       "surface": "reel",
       "slot": "lifestyle",
@@ -6176,6 +6147,39 @@
       "facebookPostId": "1204363932016799",
       "facebookError": null,
       "instagramMediaId": "17959638303315987",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-11",
+      "postedAt": "2026-12-11T07:02:21.311Z",
+      "surface": "feed",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 5,
+      "propertyName": "Westlight",
+      "assetId": "gen-feed-5-ms-02-hottub",
+      "family": "gen-ms-02-hottub",
+      "burns": [
+        "gen-ms-02-hottub"
+      ],
+      "fingerprint": "feed|gen-feed-5-ms-02-hottub|images/lodging/ms-02-hottub.jpg",
+      "campaign": "feed-lifestyle-2026-12",
+      "imageUrl": "https://stayatflorida.com/images/lodging/ms-02-hottub.jpg",
+      "videoUrl": null,
+      "photoRel": "images/lodging/ms-02-hottub.jpg",
+      "videoRel": null,
+      "caption": "The view does the talking.\n\nGulf-front, owner-hosted. The water stays in the frame.\n\nOpen nights: December 11 – January 1.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=feed-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [
+        "December 11 – January 1"
+      ],
+      "origin": "generate",
+      "sources": [
+        "images/lodging/ms-02-hottub.jpg"
+      ],
+      "facebookPostId": "274457265757585_122257778456295768",
+      "facebookError": null,
+      "instagramMediaId": "18507991594098341",
       "instagramError": null
     }
   ]
