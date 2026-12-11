@@ -1,36 +1,6 @@
 {
   "posts": [
     {
-      "date": "2026-09-16",
-      "postedAt": "2026-09-16T23:59:44.085Z",
-      "surface": "reel",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 5,
-      "propertyName": "Westlight",
-      "assetId": "reel-wl-movie-pool",
-      "family": "wl-movie-pool",
-      "burns": [
-        "wl-movie-pool",
-        "ms-pool-day-reel"
-      ],
-      "fingerprint": "reel|reel-wl-movie-pool|docs/social/schedule-ready/reels/reel-wl-movie-pool.mp4",
-      "campaign": "reel-lifestyle-2026-09",
-      "imageUrl": null,
-      "videoUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/reels/reel-wl-movie-pool.mp4",
-      "photoRel": null,
-      "videoRel": "docs/social/schedule-ready/reels/reel-wl-movie-pool.mp4",
-      "caption": "Beach. Pool. Balcony. Repeat.\n\nVacation does not need to be complicated. Westlight.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=reel-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "1392514536339431",
-      "facebookError": null,
-      "instagramMediaId": "18139548802612529",
-      "instagramError": null
-    },
-    {
       "date": "2026-09-17",
       "postedAt": "2026-09-17T18:05:36.431Z",
       "surface": "feed",
@@ -6180,6 +6150,37 @@
       "facebookPostId": "274457265757585_122257778456295768",
       "facebookError": null,
       "instagramMediaId": "18507991594098341",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-11",
+      "postedAt": "2026-12-11T08:18:53.455Z",
+      "surface": "story",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 5,
+      "propertyName": "Westlight",
+      "assetId": "gen-story-5-ms-02-pickleball",
+      "family": "gen-ms-02-pickleball",
+      "burns": [
+        "gen-ms-02-pickleball"
+      ],
+      "fingerprint": "story|gen-story-5-ms-02-pickleball|images/lodging/ms-02-pickleball.jpg",
+      "campaign": "story-lifestyle-2026-12",
+      "imageUrl": "https://stayatflorida.com/images/lodging/ms-02-pickleball.jpg",
+      "videoUrl": null,
+      "photoRel": "images/lodging/ms-02-pickleball.jpg",
+      "videoRel": null,
+      "caption": "Nowhere you need to be.\n\nThe Gulf is the itinerary.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=story-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [],
+      "origin": "generate",
+      "sources": [
+        "images/lodging/ms-02-pickleball.jpg"
+      ],
+      "facebookPostId": "4573804162933851",
+      "facebookError": null,
+      "instagramMediaId": "18143226958632654",
       "instagramError": null
     }
   ]
