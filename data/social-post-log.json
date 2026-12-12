@@ -2,35 +2,6 @@
   "posts": [
     {
       "date": "2026-09-17",
-      "postedAt": "2026-09-17T19:59:09.500Z",
-      "surface": "story",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 4,
-      "propertyName": "Twenty First",
-      "assetId": "story-tw-movie-gulf",
-      "family": "post-tw-movie-gulf-story",
-      "burns": [
-        "post-tw-movie-gulf-story"
-      ],
-      "fingerprint": "story|story-tw-movie-gulf|docs/social/schedule-ready/posts/post-tw-movie-gulf-9x16.jpg",
-      "campaign": "story-lifestyle-2026-09",
-      "imageUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/posts/post-tw-movie-gulf-9x16.jpg",
-      "videoUrl": null,
-      "photoRel": "docs/social/schedule-ready/posts/post-tw-movie-gulf-9x16.jpg",
-      "videoRel": null,
-      "caption": "This is why we came to Florida.\n\nSugar-white sand under Twenty First. Panama City Beach.\n\nTwenty First. Panama City Beach.\n\nPlan your stay → https://stayatflorida.com/listing-4.html?utm_source=social&utm_medium=social&utm_campaign=story-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "1505636991373668",
-      "facebookError": null,
-      "instagramMediaId": "17933778540395643",
-      "instagramError": null
-    },
-    {
-      "date": "2026-09-17",
       "postedAt": "2026-09-17T23:50:33.268Z",
       "surface": "reel",
       "slot": "lifestyle",
@@ -6180,6 +6151,37 @@
       "facebookPostId": "274457265757585_122257894784295768",
       "facebookError": null,
       "instagramMediaId": "17965896651256822",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-12",
+      "postedAt": "2026-12-12T08:33:06.466Z",
+      "surface": "story",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 4,
+      "propertyName": "Twenty First",
+      "assetId": "gen-story-4-tw-02-gym",
+      "family": "gen-tw-02-gym",
+      "burns": [
+        "gen-tw-02-gym"
+      ],
+      "fingerprint": "story|gen-story-4-tw-02-gym|images/lodging/tw-02-gym.jpg",
+      "campaign": "story-lifestyle-2026-12",
+      "imageUrl": "https://stayatflorida.com/images/lodging/tw-02-gym.jpg",
+      "videoUrl": null,
+      "photoRel": "images/lodging/tw-02-gym.jpg",
+      "videoRel": null,
+      "caption": "Stay for this.\n\nOwner-hosted on Florida's Gulf Coast.\n\nTwenty First. Panama City Beach.\n\nPlan your stay → https://stayatflorida.com/listing-4.html?utm_source=social&utm_medium=social&utm_campaign=story-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [],
+      "origin": "generate",
+      "sources": [
+        "images/lodging/tw-02-gym.jpg"
+      ],
+      "facebookPostId": "1316481143975839",
+      "facebookError": null,
+      "instagramMediaId": "18130665559934475",
       "instagramError": null
     }
   ]
