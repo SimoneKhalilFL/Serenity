@@ -308,12 +308,6 @@ Rendered on the property page as a distinct trust panel *(placement: below the A
 
 ## 16. Approved House Rules Language
 
-- **Temporary — balcony paint:** Posted as three points (VRBO custom rules; Airbnb Other details as one paragraph):
-  1. The private balcony will be painted November 17–December 15, 2026, and will not be accessible during that window.
-  2. Plastic covering will be on the balcony door November 17–24.
-  3. Gulf views remain from inside the condo. Beach access and resort amenities are unchanged.
-  - **24 Nov 2026 (once):** delete only `Plastic covering will be on the balcony door November 17–24.` Keep the other two sentences. If that sentence is already gone, do not run again.
-  - **15 Dec 2026 (once):** delete `The private balcony will be painted November 17–December 15, 2026, and will not be accessible during that window.` and `Gulf views remain from inside the condo. Beach access and resort amenities are unchanged.` If those sentences are already gone, do not run again. Do not message guests. Live posting is Airbnb + VRBO only (Twenty First / Tidewater). Skip Booking.com.
 - No smoking, no vaping, no pets
 - No parties, events, or unregistered guests
 - Primary booker must be 25 or older
@@ -553,6 +547,7 @@ Rolled-back Phase 2 Batch 2 pseudonyms (do not reintroduce without a new owner s
 
 | Date | Section | Change | Author |
 |---|---|---|---|
+| 2026-12-15 | §16 Temporary balcony-paint notice | 15 Dec 2026 one-shot: dropped the two remaining balcony-paint house-rule sentences and the leftover plastic-covering sentence so no balcony-paint note remains in source copy. Twenty First / Tidewater only. Did not message guests. Did not touch Booking.com, Westlight, or Galveston. Live Airbnb Other details (`1102297481087079379`) and VRBO custom house rules (`102370092`) still contained those sentences at run time; this environment has no host-dashboard session, so live deletion remains an owner paste in those two fields. Turn the 15 Dec automation off after this 2026 run. | Hospitality Expert + Cursor |
 | 2026-12-14 | §21 Mar–Aug market fix | Owner: fix both condos vs Neighborhood. TW2111 Airbnb `1102297481087079379` DSOs lift **174** nights (Mar–Aug 2027) up to market **p50** (May–Jul largest: ~$297–$425 → ~$442–$641). Copy-to-children. Site `pricing-4.json` patched; PriceLabs Sync Now recommended. MS811 April trim done separately. | Revenue Manager + Cursor |
 | 2026-12-14 | §21 July eased | Owner: July too high after p50 lift. TW2111 July 2027 DSOs cut to **~78% of p50** (avg **$636 → $500**; Jul 2–5 ~82%). Still above pre-fix ~$409. Copy-to-children. | Revenue Manager + Cursor |
 | 2026-12-14 | §21 June eased | Same treatment as July: TW2111 June 2027 DSOs to **~78% of p50** (avg **$641 → $500**). Copy-to-children. | Revenue Manager + Cursor |
