@@ -10,10 +10,12 @@
  *   Shape (see scripts/pricelabs-feeds.config.example.json):
  *   {
  *     "listings": {
- *       "4": { "pricelabsListingId": "abc123", "pms": "airbnb" },
- *       "5": { "pricelabsListingId": "def456", "pms": "airbnb" }
+ *       "4": { "pricelabsListingId": "vrbo_unit_id", "pms": "vrbo" },
+ *       "5": { "pricelabsListingId": "vrbo_unit_id", "pms": "vrbo" }
  *     }
  *   }
+ *
+ * Direct site nightlies sync from VRBO (base + 5% Pricing Offset), not Airbnb (+20%).
  *
  * Fallback strategy: if the API call for a listing fails, the existing
  * data/pricing-{id}.json is left untouched ("last good" prices). Only successful
@@ -61,18 +63,20 @@ function writePricingFile(listingId, payload) {
 }
 
 /**
- * Pick the nightly rate guests should see.
- * PriceLabs returns `price` (final) and `user_price` (manual override; -1 = none).
+ * Pick the nightly rate guests should see on stayatflorida.com.
+ * Prefer `price` (final PriceLabs rate after Pricing Offset / channel markup)
+ * so direct matches VRBO base + 5% when feeds use pms=vrbo. `user_price` is
+ * often the pre-offset customized figure (-1 = none).
  */
 function pickNightlyPrice(row) {
     if (!row || typeof row !== 'object') return null;
-    const user = row.user_price;
-    if (typeof user === 'number' && Number.isFinite(user) && user > 0) {
-        return Math.round(user);
-    }
     const price = row.price;
     if (typeof price === 'number' && Number.isFinite(price) && price > 0) {
         return Math.round(price);
+    }
+    const user = row.user_price;
+    if (typeof user === 'number' && Number.isFinite(user) && user > 0) {
+        return Math.round(user);
     }
     return null;
 }

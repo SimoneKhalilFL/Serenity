@@ -1,5 +1,6 @@
 # Fetches daily prices from the PriceLabs Customer API and commits
-# data/pricing-{id}.json. Requires secrets:
+# data/pricing-{id}.json. Direct site syncs from VRBO (base + 5% offset).
+# Requires secrets:
 #   - PRICELABS_API_KEY     (string, from PriceLabs Settings → API Details)
 #   - PRICELABS_FEEDS_JSON  (JSON, see scripts/pricelabs-feeds.config.example.json)
 # Uses GitHub Actions minutes — monitor: repo Settings → Actions; account Billing → Actions usage.

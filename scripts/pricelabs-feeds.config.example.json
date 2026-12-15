@@ -1,13 +1,15 @@
 {
-  "_comment": "Copy this file to pricelabs-feeds.config.json for local runs, OR paste the same JSON shape into the PRICELABS_FEEDS_JSON GitHub Actions secret. Keys are stayatflorida.com listing IDs (matching config.js PROPERTIES[].id). 'pricelabsListingId' + 'pms' must match a connected channel in PriceLabs (GET /v1/listings_minimal). Airbnb is the usual source of truth when multiple OTAs are connected.",
+  "_comment": "Copy to pricelabs-feeds.config.json for local runs, OR paste into the PRICELABS_FEEDS_JSON GitHub Actions secret. Keys are stayatflorida.com listing IDs (config.js PROPERTIES[].id). Direct booking syncs from VRBO so site nightlies match VRBO base + 5% Pricing Offset (not Airbnb +20%). Use PriceLabs VRBO unit IDs from GET /v1/listings_minimal (pms=vrbo).",
   "listings": {
     "4": {
-      "pricelabsListingId": "YOUR_AIRBNB_OR_PRICELABS_LISTING_ID_FOR_TWENTY_FIRST",
-      "pms": "airbnb"
+      "pricelabsListingId": "_units_0004_e58699ad-892c-4f78-867f-266ff7b8c186",
+      "pms": "vrbo",
+      "_note": "Twenty First (TW2111) — VRBO child"
     },
     "5": {
-      "pricelabsListingId": "YOUR_AIRBNB_OR_PRICELABS_LISTING_ID_FOR_WESTLIGHT",
-      "pms": "airbnb"
+      "pricelabsListingId": "_units_0004_74da9c7d-c5ca-45a1-b948-f42678784ca1",
+      "pms": "vrbo",
+      "_note": "Westlight (MS811) — VRBO child"
     }
   }
 }
