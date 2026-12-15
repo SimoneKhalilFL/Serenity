@@ -2,35 +2,6 @@
   "posts": [
     {
       "date": "2026-09-19",
-      "postedAt": "2026-09-19T19:08:01.710Z",
-      "surface": "story",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 4,
-      "propertyName": "Twenty First",
-      "assetId": "story-tw-movie-rooms",
-      "family": "post-tw-movie-rooms-story",
-      "burns": [
-        "post-tw-movie-rooms-story"
-      ],
-      "fingerprint": "story|story-tw-movie-rooms|docs/social/schedule-ready/posts/post-tw-movie-rooms-9x16.jpg",
-      "campaign": "story-lifestyle-2026-09",
-      "imageUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/posts/post-tw-movie-rooms-9x16.jpg",
-      "videoUrl": null,
-      "photoRel": "docs/social/schedule-ready/posts/post-tw-movie-rooms-9x16.jpg",
-      "videoRel": null,
-      "caption": "Your living room for the week.\n\nCome inside. Then go straight to the balcony.\n\nTwenty First. Panama City Beach.\n\nPlan your stay → https://stayatflorida.com/listing-4.html?utm_source=social&utm_medium=social&utm_campaign=story-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "1065268009626083",
-      "facebookError": null,
-      "instagramMediaId": "17995935662825790",
-      "instagramError": null
-    },
-    {
-      "date": "2026-09-19",
       "postedAt": "2026-09-19T23:49:00.229Z",
       "surface": "reel",
       "slot": "lifestyle",
@@ -6184,6 +6155,35 @@
       "facebookPostId": "4480096018986364",
       "facebookError": null,
       "instagramMediaId": "18131079233305180",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-15",
+      "postedAt": "2026-12-15T15:52:48.408Z",
+      "surface": "reel",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 5,
+      "propertyName": "Westlight",
+      "assetId": "reel-wl-movie-view",
+      "family": "wl-movie-view",
+      "burns": [
+        "wl-movie-view"
+      ],
+      "fingerprint": "reel|reel-wl-movie-view|docs/social/schedule-ready/reels/reel-wl-movie-view.mp4|recycle|2026-12-15",
+      "campaign": "reel-lifestyle-2026-12",
+      "imageUrl": null,
+      "videoUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/reels/reel-wl-movie-view.mp4",
+      "photoRel": null,
+      "videoRel": "docs/social/schedule-ready/reels/reel-wl-movie-view.mp4",
+      "caption": "Keep the Gulf in the frame.\n\nWestlight looks out over Miramar Beach like this all week.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=reel-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [],
+      "origin": "recycle",
+      "sources": [],
+      "facebookPostId": "1164569202881906",
+      "facebookError": null,
+      "instagramMediaId": "18161346025519661",
       "instagramError": null
     }
   ]
