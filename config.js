@@ -323,13 +323,9 @@ You're a short drive — or an easy walk — from the best of Panama City Beach:
         bedrooms: 3,
         bathrooms: 3,
         baseNightlyRate: 225,
-        // Cleaning fee reduced to $200 on 2026-07-06 (afternoon pass) per owner directive.
-        // History: original value $250 · staged reduction to $200 in the same-day
-        // Pricing/Logistics cleanup then reverted pre-publish · this pass ships the
-        // reduction alongside an extended-stay uplift (see below). Business intent:
-        // discount 1–2 night stays to fill gap nights AND capture a small revenue
-        // increase on 3+ night stays. See MASTER.md §21 Fee Schedule + Changelog.
-        cleaningFee: 200,
+        // Cleaning fee restored to $250 on 2026-12-15 per owner directive (both
+        // live listings). Was $200 from 2026-07-06 afternoon pass; see MASTER §21.
+        cleaningFee: 250,
         // Extended-stay uplift: flat $100 added to the lodging total on bookings of 3+
         // nights. Sized at $100 (not $50) so that after the $50 cleaning-fee reduction
         // above, 3+ night stays net **+$50 pre-tax / +$56 post-tax revenue vs. the prior
