@@ -742,8 +742,10 @@
     "2027-12-14": 3
   },
   "restOfYearFix": {
-    "appliedAt": "2026-12-15T06:49:34.332Z",
+    "appliedAt": "2026-12-15T06:59:22.756Z",
     "nights": 188,
-    "note": "Band to market p50–p75 (owner 2026-12-15)"
+    "note": "Band to market p50–p75 pre-offset (owner 2026-12-15)",
+    "airbnbOffset": 1.2,
+    "vrboOffset": 1.05
   }
 }

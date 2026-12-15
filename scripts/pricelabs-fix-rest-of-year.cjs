@@ -1,8 +1,11 @@
 /**
- * Band rates to market for the rest of the booking horizon:
- * - lift nights below p50 up to p50
- * - trim nights above p75×1.05 down to that cap
- * - MS811 Moon Crush / Jeepalooza keep $500–$562
+ * Correct rest-of-year market banding for channel Pricing Offsets.
+ *
+ * Prior DSOs set the intended FINAL guest price, but Airbnb (+20%) and VRBO
+ * (+5%) offsets stack on fixed prices. This rewrite sets:
+ *   Airbnb DSO = intendedFinal / 1.20
+ *   VRBO   DSO = intendedFinal / 1.05
+ * and refreshes the direct-site feed to intendedFinal (VRBO guest lodging).
  *
  * Usage:
  *   $env:PRICELABS_API_KEY = "..."
@@ -12,29 +15,22 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const START = '2026-12-15';
-const END = '2027-12-31';
-const REASON = 'Band to market p50–p75 (owner 2026-12-15)';
+const REASON = 'Band to market p50–p75 pre-offset (owner 2026-12-15)';
+const AIRBNB_OFFSET = 1.2;
+const VRBO_OFFSET = 1.05;
 
 const LISTINGS = [
   {
     name: 'MS811',
-    id: '42299567',
-    bedroom: '2',
+    airbnbId: '42299567',
     vrboId: '_units_0004_74da9c7d-c5ca-45a1-b948-f42678784ca1',
     file: 'pricing-5.json',
-    eventBands: [
-      { start: '2027-09-29', end: '2027-10-05', floor: 500, cap: 562 }, // Moon Crush
-      { start: '2027-10-21', end: '2027-10-25', floor: 500, cap: 562 }, // Jeepalooza
-    ],
   },
   {
     name: 'TW2111',
-    id: '1102297481087079379',
-    bedroom: '3',
+    airbnbId: '1102297481087079379',
     vrboId: '_units_0004_e58699ad-892c-4f78-867f-266ff7b8c186',
     file: 'pricing-4.json',
-    eventBands: [],
   },
 ];
 
@@ -70,78 +66,28 @@ function round5(n) {
   return Math.round(n / 5) * 5;
 }
 
-function eventClamp(d, listing) {
-  for (const band of listing.eventBands || []) {
-    if (d >= band.start && d <= band.end) return band;
-  }
-  return null;
+async function fetchBandDsos(airbnbId) {
+  const j = await api('GET', `/v1/listings/${airbnbId}/overrides?pms=airbnb`);
+  const all = j.overrides || [];
+  return all.filter(
+    (o) =>
+      o.price &&
+      ((o.reason || '').includes('Band to market') ||
+        (o.reason || '').includes('owner 2026-12-15'))
+  );
 }
 
-function buildOverrides(listing, prices, xs, ys, idx) {
-  const overrides = [];
-  const plan = [];
-  for (const d of Object.keys(prices).sort()) {
-    if (d < START || d > END) continue;
-    if (!xs.includes(d)) continue;
-    const i = xs.indexOf(d);
-    const p50 = Number(ys[idx['50th Percentile'] ?? 1]?.[i]);
-    const p75 = Number(ys[idx['75th Percentile'] ?? 2]?.[i]);
-    if (!Number.isFinite(p50) || !Number.isFinite(p75)) continue;
-
-    const our = Number(prices[d]);
-    if (!Number.isFinite(our)) continue;
-
-    let target = our;
-    const marketCap = round5(p75 * 1.05);
-    const marketFloor = round5(p50);
-
-    if (our < marketFloor) target = Math.min(marketFloor, round5(p75));
-    else if (our > marketCap) target = Math.max(marketCap, 180);
-
-    const band = eventClamp(d, listing);
-    if (band) {
-      target = Math.min(band.cap, Math.max(band.floor, target));
-      // If still far above market only because of event floor, keep event floor.
-      if (our >= band.floor && our <= band.cap && target === our) {
-        // no-op inside event band
-      }
-    }
-
-    if (target !== our) {
-      overrides.push({
-        date: d,
-        price: String(target),
-        price_type: 'fixed',
-        currency: 'USD',
-        reason: REASON,
-      });
-      plan.push({ d, our, p50, p75, target });
-    }
-  }
-  return { overrides, plan };
-}
-
-async function fetchVrboPrices(vrboId) {
-  const j = await api('POST', '/v1/listing_prices', {
-    listings: [{ id: vrboId, pms: 'vrbo' }],
-  });
-  const row = (j.data || j)[0] || j;
-  const prices = {};
-  for (const r of row.data || []) prices[r.date] = Number(r.price);
-  return prices;
-}
-
-async function postOverridesBatched(listingId, overrides) {
+async function postOverridesBatched(listingId, pms, overrides) {
   const size = 60;
   for (let i = 0; i < overrides.length; i += size) {
     const chunk = overrides.slice(i, i + size);
     const result = await api('POST', `/v1/listings/${listingId}/overrides`, {
       overrides: chunk,
-      pms: 'airbnb',
-      update_children: true,
+      pms,
+      update_children: false,
     });
     console.log(
-      `  posted ${chunk.length} DSOs (${i + 1}-${i + chunk.length})`,
+      `  ${pms} posted ${chunk.length} (${i + 1}-${i + chunk.length})`,
       result?.overrides?.length ?? ''
     );
   }
@@ -149,60 +95,76 @@ async function postOverridesBatched(listingId, overrides) {
 
 async function main() {
   for (const listing of LISTINGS) {
-    console.log(`\n=== ${listing.name} band to market ===`);
-    const prices = await fetchVrboPrices(listing.vrboId);
+    console.log(`\n=== ${listing.name} rewrite DSOs pre-offset ===`);
+    const dsos = await fetchBandDsos(listing.airbnbId);
+    console.log(`band DSOs found: ${dsos.length}`);
+    if (!dsos.length) continue;
 
-    const nd = await api(
-      'GET',
-      `/v1/neighborhood_data?listing_id=${listing.id}&pms=airbnb`
-    );
-    const payload = nd.data || nd;
-    const fpp = payload['Future Percentile Prices'] || {};
-    const labels = fpp.Labels || [];
-    const cat = (fpp.Category || {})[listing.bedroom] || {};
-    const xs = cat.X_values || [];
-    const ys = cat.Y_values || [];
-    const idx = Object.fromEntries(labels.map((l, i) => [l, i]));
-
-    const { overrides, plan } = buildOverrides(listing, prices, xs, ys, idx);
-    console.log(`changes: ${overrides.length}`);
-    if (!overrides.length) {
-      console.log('no changes needed');
-      continue;
-    }
+    const plan = dsos.map((o) => {
+      const intendedFinal = Number(o.price);
+      return {
+        d: o.date,
+        intendedFinal,
+        airbnbDso: Math.max(100, round5(intendedFinal / AIRBNB_OFFSET)),
+        vrboDso: Math.max(100, round5(intendedFinal / VRBO_OFFSET)),
+      };
+    });
 
     const byM = {};
     for (const row of plan) {
       const m = row.d.slice(0, 7);
-      byM[m] = byM[m] || { n: 0, from: 0, to: 0 };
+      byM[m] = byM[m] || { n: 0, final: 0, a: 0, v: 0 };
       byM[m].n += 1;
-      byM[m].from += row.our;
-      byM[m].to += row.target;
+      byM[m].final += row.intendedFinal;
+      byM[m].a += row.airbnbDso;
+      byM[m].v += row.vrboDso;
     }
     for (const m of Object.keys(byM).sort()) {
       const b = byM[m];
       console.log(
-        `  ${m}: ${b.n} nights  avg ${Math.round(b.from / b.n)} -> ${Math.round(b.to / b.n)}`
+        `  ${m}: ${b.n} nights  final~${Math.round(b.final / b.n)}  AB DSO~${Math.round(b.a / b.n)}  VRBO DSO~${Math.round(b.v / b.n)}`
       );
     }
 
-    await postOverridesBatched(listing.id, overrides);
+    await postOverridesBatched(
+      listing.airbnbId,
+      'airbnb',
+      plan.map((row) => ({
+        date: row.d,
+        price: String(row.airbnbDso),
+        price_type: 'fixed',
+        currency: 'USD',
+        reason: REASON,
+      }))
+    );
+    await postOverridesBatched(
+      listing.vrboId,
+      'vrbo',
+      plan.map((row) => ({
+        date: row.d,
+        price: String(row.vrboDso),
+        price_type: 'fixed',
+        currency: 'USD',
+        reason: REASON,
+      }))
+    );
 
-    // Patch local feed immediately so site can ship before VRBO child refresh.
     const file = path.join(ROOT, 'data', listing.file);
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
     const localPrices = data.prices || {};
-    for (const row of plan) localPrices[row.d] = row.target;
+    for (const row of plan) localPrices[row.d] = row.intendedFinal;
     data.prices = localPrices;
     data.restOfYearFix = {
       appliedAt: new Date().toISOString(),
-      nights: overrides.length,
+      nights: plan.length,
       note: REASON,
+      airbnbOffset: AIRBNB_OFFSET,
+      vrboOffset: VRBO_OFFSET,
     };
     fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
     console.log(`updated ${listing.file}`);
   }
-  console.log('\nDone. Save & Refresh / Sync Now in PriceLabs if children lag.');
+  console.log('\nDone. Sync Now on both Airbnb + VRBO listings.');
 }
 
 main().catch((e) => {
