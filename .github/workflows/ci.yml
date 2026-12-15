@@ -47,8 +47,25 @@ jobs:
 
       - uses: lycheeverse/lychee-action@v2
         with:
-          # Check relative links and http(s) URLs in HTML/MD. Skip noisy OTA iCal feeds.
-          args: --no-progress --max-concurrency 4 --exclude-path node_modules --exclude-path data --exclude 'vrbo\.com/icalendar' --exclude 'ical\.booking\.com' --exclude 'airbnb\.com/calendar/ical' --exclude 'images\.unsplash\.com' './**/*.html' './**/*.md'
+          # Resolve site root-relative paths (/styles.css, /?listing=4). Accept 429s from
+          # bot-hostile hosts; exclude iCal feeds, localhost changelog notes, and placeholders.
+          args: >-
+            --no-progress
+            --max-concurrency 2
+            --max-retries 0
+            --root-dir ${{ github.workspace }}
+            --exclude-loopback
+            --accept '100..=103,200..=299,429'
+            --exclude-path node_modules
+            --exclude-path data
+            --exclude 'vrbo\.com'
+            --exclude 'instagram\.com'
+            --exclude 'ical\.booking\.com'
+            --exclude 'airbnb\.com/calendar/ical'
+            --exclude 'images\.unsplash\.com'
+            --exclude 'g\.page/r/'
+            './**/*.html'
+            './**/*.md'
           fail: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
