@@ -600,12 +600,43 @@ function dateToString(date) {
     return `${year}-${month}-${day}`;
 }
 
+/** Guests may start a stay up to 12 months out. Host calendars keep 18 months of prices. */
+const BOOKABLE_HORIZON_MONTHS = 12;
+const PRICING_CALENDAR_MONTHS = 18;
+
+function startOfLocalDay(date) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function addCalendarMonths(date, months) {
+    const src = startOfLocalDay(date);
+    const day = src.getDate();
+    const cursor = new Date(src.getFullYear(), src.getMonth() + months, 1);
+    const lastDay = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
+    cursor.setDate(Math.min(day, lastDay));
+    return cursor;
+}
+
+function getBookableHorizonEnd() {
+    return addCalendarMonths(new Date(), BOOKABLE_HORIZON_MONTHS);
+}
+
+function getPricingCalendarEnd() {
+    return addCalendarMonths(new Date(), PRICING_CALENDAR_MONTHS);
+}
+
+function isBeyondBookableHorizon(date) {
+    return startOfLocalDay(date) > getBookableHorizonEnd();
+}
+
+function calendarMonthKey(date) {
+    return date.getFullYear() * 12 + date.getMonth();
+}
+
 /** True if this calendar day is strictly before today (local timezone). */
 function isPastCalendarDay(date) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    return d < today;
+    const today = startOfLocalDay(new Date());
+    return startOfLocalDay(date) < today;
 }
 
 function isDateUnavailable(date, property) {
@@ -644,18 +675,22 @@ async function fetchAvailabilityForListing(propertyId) {
         return;
     }
     const url = `data/availability-${propertyId}.json`;
+    let arr = [];
     try {
         const r = await fetch(url, { cache: 'no-store' });
-        if (!r.ok) {
-            syncedUnavailableByListingId[propertyId] = [];
-            return;
+        if (r.ok) {
+            const data = await r.json();
+            arr = Array.isArray(data.unavailableDates) ? data.unavailableDates.filter(Boolean) : [];
         }
-        const data = await r.json();
-        const arr = Array.isArray(data.unavailableDates) ? data.unavailableDates.filter(Boolean) : [];
-        syncedUnavailableByListingId[propertyId] = arr;
     } catch {
-        syncedUnavailableByListingId[propertyId] = [];
+        arr = [];
     }
+    // Direct bookings (paid by card, or checkout in progress) live on the booking Worker, not in the OTA feeds.
+    if (typeof dbkFetchDirectBlocks === 'function' && isDirectBookingEnabled() && isDirectBookableProperty({ id: propertyId })) {
+        const direct = await dbkFetchDirectBlocks(propertyId);
+        arr = Array.from(new Set([...arr, ...direct])).sort();
+    }
+    syncedUnavailableByListingId[propertyId] = arr;
 }
 
 async function fetchPricingForListing(propertyId) {
@@ -738,7 +773,12 @@ function getSelectedStayPricing(property) {
     const cleaningFee = property.cleaningFee;
     const subtotal = nightlyTotal + cleaningFee;
     const tax = subtotal * property.taxRate;
-    const total = subtotal + tax;
+    let total = subtotal + tax;
+    // With online booking on, the price shown is the card price (today's price + 3%).
+    if (typeof getDirectQuote === 'function' && isDirectBookingEnabled() && isDirectBookableProperty(property)) {
+        const info = getDirectQuote(property);
+        if (info && info.quote) total = info.quote.card.totalCents / 100;
+    }
     const avgNightlyRate = Math.round(nightlyTotal / nights);
     const checkInStr = selectedStartDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const checkOutStr = selectedEndDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -964,6 +1004,11 @@ function scrollToPropertyCalendar(event) {
 }
 
 function showContactModal() {
+    // Online booking (Stripe / transfer request) replaces the email-to-reserve form when dates are chosen.
+    if (typeof isDirectBookingEnabled === 'function' && isDirectBookingEnabled() &&
+        currentProperty && isDirectBookableProperty(currentProperty) && selectedStartDate && selectedEndDate) {
+        if (showDirectBookingModal()) return;
+    }
     // Get booking details if dates are selected
     let bookingDetails = '';
     let subjectLine = 'Booking Inquiry';
@@ -2069,7 +2114,7 @@ function renderPropertyDetail(property) {
                 <div class="listing-sticky-cta-inner container">
                     <div class="listing-sticky-cta-estimate" id="listing-sticky-cta-estimate"></div>
                     <div class="listing-sticky-cta-actions">
-                        <a class="btn btn-primary btn-sticky" href="#" onclick="event.preventDefault(); showContactModal();">Email to Book</a>
+                        <a class="btn btn-primary btn-sticky" href="#" onclick="event.preventDefault(); showContactModal();">${(typeof isDirectBookingEnabled === 'function' && isDirectBookingEnabled() && isDirectBookableProperty(property)) ? 'Book now' : 'Email to Book'}</a>
                     </div>
                 </div>
             </div>
@@ -2658,18 +2703,20 @@ function renderCalendar(property) {
     
     const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
                        'July', 'August', 'September', 'October', 'November', 'December'];
+    const canGoPrev = calendarMonthKey(currentCalendarMonth) > calendarMonthKey(new Date());
+    const canGoNext = calendarMonthKey(currentCalendarMonth) < calendarMonthKey(getPricingCalendarEnd());
     
     let calendarHTML = `
         <div class="calendar">
             <div class="calendar-header">
                 <h4>${monthNames[month]} ${year}</h4>
                 <div class="calendar-nav">
-                    <button onclick="previousMonth()">
+                    <button type="button" onclick="previousMonth()"${canGoPrev ? '' : ' disabled'} aria-label="Previous month">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="15 18 9 12 15 6"></polyline>
                         </svg>
                     </button>
-                    <button onclick="nextMonth()">
+                    <button type="button" onclick="nextMonth()"${canGoNext ? '' : ' disabled'} aria-label="Next month">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="9 18 15 12 9 6"></polyline>
                         </svg>
@@ -2699,6 +2746,7 @@ function renderCalendar(property) {
         const date = new Date(year, month, day);
         const dateStr = dateToString(date);
         const isPast = isPastCalendarDay(date);
+        const isBeyondHorizon = !isPast && isBeyondBookableHorizon(date);
         const isUnavailable = !isPast && merged.includes(dateStr);
         const isCheckout = !isPast && selectedEndDate && dateStr === dateToString(selectedEndDate);
 
@@ -2719,6 +2767,8 @@ function renderCalendar(property) {
             classes += ' past';
         } else if (showAsUnavailable) {
             classes += ' unavailable';
+        } else if (isBeyondHorizon && !isCheckout) {
+            classes += ' beyond-horizon';
         }
         if (isTurnoverCheckin) classes += ' turnover-checkin';
         if (isTurnoverCheckout) classes += ' turnover-checkout';
@@ -2746,6 +2796,8 @@ function renderCalendar(property) {
                         ? ' title="Available — previous guest checks out this morning"'
                         : showAsUnavailable
                             ? ' title="Booked — not available for check-in"'
+                            : isBeyondHorizon && !isCheckout
+                                ? ' title="Opens for booking 12 months before check-in"'
                             : '';
         calendarHTML += `<div class="${classes}"${dayTitle} onclick="selectDate(new Date(${year}, ${month}, ${day}))">${day}</div>`;
     }
@@ -2765,7 +2817,12 @@ function renderCalendar(property) {
                     <div class="legend-color turnover"></div>
                     <span>Turnover day (split = check-in/out possible)</span>
                 </div>
+                <div class="legend-item">
+                    <div class="legend-color beyond-horizon"></div>
+                    <span>Opens closer to the date</span>
+                </div>
             </div>
+            <p class="calendar-horizon-note">You can request a stay starting within the next 12 months. Later nights stay priced on the host calendars and open when they roll inside that window.</p>
         </div>
     `;
     
@@ -2776,6 +2833,18 @@ function selectDate(date) {
     if (!currentProperty) return;
     
     if (isPastCalendarDay(date)) {
+        return;
+    }
+
+    if (isBeyondBookableHorizon(date)) {
+        if (!selectedStartDate || selectedEndDate || date <= selectedStartDate) return;
+        selectedEndDate = date;
+        if (stayRangeCrossesUnavailable(selectedStartDate, selectedEndDate, currentProperty)) {
+            selectedStartDate = null;
+            selectedEndDate = null;
+        }
+        renderCalendar(currentProperty);
+        renderPriceCalculator(currentProperty);
         return;
     }
     
@@ -2818,11 +2887,13 @@ function selectDate(date) {
 }
 
 function previousMonth() {
+    if (calendarMonthKey(currentCalendarMonth) <= calendarMonthKey(new Date())) return;
     currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() - 1);
     renderCalendar(currentProperty);
 }
 
 function nextMonth() {
+    if (calendarMonthKey(currentCalendarMonth) >= calendarMonthKey(getPricingCalendarEnd())) return;
     currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() + 1);
     renderCalendar(currentProperty);
 }
@@ -2856,6 +2927,11 @@ function renderPriceCalculator(property) {
         return;
     }
     
+    if (typeof renderDirectPriceCalculator === 'function' && renderDirectPriceCalculator(property, trustSidebar)) {
+        updateListingStickyCta(property);
+        return;
+    }
+
     const nights = getDaysBetweenDates(selectedStartDate, selectedEndDate);
     let nightlyTotal = 0;
     

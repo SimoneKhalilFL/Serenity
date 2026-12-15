@@ -17,6 +17,21 @@ const SITE_BASE_URL = 'https://stayatflorida.com';
 // (2) update the Actions secret, (3) restrict the new key in the Web3Forms dashboard.
 const WEB3FORMS_ACCESS_KEY = 'd1ccaac2-d8a0-43d6-8615-5551586541d4';
 
+// ------------------------------------------------------------------
+// Direct booking (Stripe cards + Zelle / Venmo / Cash App requests)
+// ------------------------------------------------------------------
+// Base URL of the booking Worker (see worker/README.md), no trailing slash.
+// Empty string keeps the old "email to reserve" flow.
+const BOOKING_API_URL = 'https://stayatflorida-booking.floridarental2020.workers.dev';
+/** Listings that can be booked online (ids from PROPERTIES). */
+const BOOKING_PROPERTY_IDS = [4, 5];
+/** Shown to guests who choose to pay by transfer (and used in the Worker's emails). */
+const PAYMENT_HANDLES = {
+    zelle: '281-706-1652',
+    venmo: '@Simone-Khalil',
+    cashapp: '$SimoneKhalil'
+};
+
 const SITE_CONTACT = {
     email: 'floridarental2020@gmail.com',
     phoneTel: '',
@@ -478,7 +493,7 @@ You're a short drive — or an easy walk — from the best of Panama City Beach:
         },
         // Owner-verified seasonal range. Reflects both the baseline low-season floor (~$125 Feb)
         // and the observed PriceLabs peak (~$660 Labor Day Sunday). See MASTER §21.
-        priceRangeOverride: "$125-$660",
+        priceRangeOverride: "$125-$750",
         // Before You Arrive — logistics Card 1 (of a two-card module). Source: MASTER §14a.
         // Card 2 = duringYourStay below. Renders side-by-side on desktop, stacked on mobile.
         // Never merge into the long description body — operational details stay out of §14.
@@ -573,6 +588,71 @@ You're a short drive — or an easy walk — from the best of Panama City Beach:
             { icon: "checkout", name: "Check-out: 10:00 AM" },
             { icon: "quiet", name: "Quiet Hours: 10 PM - 8 AM" }
         ],
+        /**
+         * Property-specific wording for the direct-booking rental agreement (shared/rental-agreement.js).
+         * Facts come from docs/listings/TW2111/MASTER.md. Changing any wording here also needs a VERSION bump there.
+         */
+        rentalAgreement: {
+            resort: "Tidewater Beach Resort",
+            unitLabel: "Tidewater Beach Resort, Unit 2111",
+            county: "Bay County",
+            fines: { falseReservation: 50000 },
+            occupancyPerDay: true,
+            unit: "Twenty First is a three-bedroom, three-bath beachfront condominium on the Gulf in Panama City Beach, Florida, with a king bed, a queen bed, a set of bunk beds and a queen sleeper sofa, an in-unit washer and dryer, and a private balcony. It sleeps up to 8 guests.",
+            earlyLate: "Early check-in and late check-out are not available. Your door code works only from check-in time on the arrival date until check-out time on the departure date.",
+            accessNotes: [
+                "Your personal electronic door code is sent by text or email before arrival. Keep it secure and share it only with the guests on your reservation.",
+                "Please do not bring luggage carts inside the condo."
+            ],
+            resortRules: [
+                "Resort registration: before you arrive, the Guest completes the resort's online registration (tidewaterhoa.com/registration) to get parking access and wristbands. The registering guest must be 25 or older. The resort charges a separate registration fee, currently listed at $54.04 and subject to change, paid by the Guest directly to the resort and not to the Host. Registering at least 24 hours before arrival may cost $10 less. Check the registration page for the current fee and requirements.",
+                "Wristbands: resort policy requires a wristband for every guest over age 12 in the pool and amenity areas. Pick up your registration materials at the registration desk in the second-floor lobby (850-588-5001, listed hours 9:00 AM to 6:00 PM). Resort security (850-867-2075) is for health and safety matters only.",
+                "Typical resort hours (posted by the resort and subject to change): fitness center 6 AM to 10 PM, pools, hot tubs and spa 8 AM to 10 PM, game room 8 AM to 10 PM. Theater hours are seasonal.",
+                "The resort concierge is on the second floor. Waves Bar & Grill offers room delivery: call 850-235-4500.",
+                "Grills are not allowed anywhere except the resort grilling area at the front of the resort on the east side.",
+                "Beach chairs and an umbrella are complimentary extras. Follow beach-vendor setup rules, rinse sand off, let everything dry and return it after use. Rinse sand off before you come inside."
+            ],
+            parkingRules: [
+                "Use the resort parking facilities and follow the posted garage signs.",
+                "Your resort registration confirmation lists the number of vehicles allowed (up to two parking passes are usually included) and the current resort parking rules. Do not park without a valid pass."
+            ],
+            supplies: [
+                "Bed and bath linens are provided. An in-unit washer and dryer are available. Use appropriate detergent and follow the appliance instructions.",
+                "Olive oil, salt, pepper, spices and some toiletries may be left as a courtesy. They are extras, not guaranteed supplies, and may not be replaced between stays. Please bring anything essential to you.",
+                "You are responsible for your own detergent. Items you may want to bring: laundry detergent, dishwasher detergent, bath soap, toilet paper, paper towels, trash bags, shampoo and conditioner. Beach towels are also a good idea. Please do not take towels or linens out of the condo.",
+                "To protect the plumbing, put used toilet paper in the bathroom trash bin rather than flushing it, and never flush wipes (even \"flushable\" ones), paper towels or hygiene products."
+            ],
+            itemFees: [
+                "Lost or stolen resort wristband: $25 (the resort sets this and it may change).",
+                "Missing beach towel: $35 each.",
+                "Beach towels returned unwashed: $50 laundry fee.",
+                "Missing beach tote bag: $100.",
+                "Damaged towels, chairs or umbrellas: tell the Host promptly. Replacement charges may apply. A damaged chair or umbrella may be replaced with a comparable item to avoid a charge."
+            ],
+            extraRules: [
+                "No music in common areas. Fireworks and laser pointers are not allowed on resort property.",
+                "Guests must be 21 to consume alcohol on resort property.",
+                "Do not throw or drop anything from balconies or walkways, and do not hang anything from balconies, walkways or windows. This can lead to eviction or a fine.",
+                "Climbing or leaning over balcony railings is not allowed and can lead to eviction or a fine.",
+                "No \"funneling\" of alcohol in public. No water balloon slingshots or water balloon throwing. No skateboarding, rollerblading, hoverboarding or skating on the property.",
+                "No nudity or indecent exposure in any public or common area or any area exposed to public view. Violators may be prosecuted.",
+                "Vandalizing or destroying property leads to eviction and a claim for the damage.",
+                "Close the balcony door before opening the entry door. Strong crosswinds can create a dangerous draft.",
+                "Registered guests only: unregistered guests are not allowed to stay in the Property."
+            ],
+            checkoutSteps: [
+                "Strip sheets and pillowcases from used beds and put them in the laundry basket.",
+                "Remove opened food from the refrigerator and freezer.",
+                "Load and run the dishwasher, and wash any used pots and pans.",
+                "Take all trash to the designated chute or garbage area.",
+                "Wash, dry and fold the beach towels and put them in the beach tote bag. Return the tote in good condition.",
+                "Rinse, dry and return the beach chairs and umbrella. Report any damage.",
+                "Turn off the TVs and lights and leave the fan and light remote in its wall holder.",
+                "Set the air conditioning to 73 degrees F and close all windows, balcony doors and the entry door.",
+                "Check for personal belongings.",
+                "Return your resort wristbands and passes as directed in your current registration instructions."
+            ]
+        },
         /** Shown under Availability & Pricing (overrides first house-rule chips) */
         availabilityChips: [
             "3 Bedrooms · 3 Baths",
@@ -981,6 +1061,57 @@ Whether you're planning a family beach vacation, a relaxing couples' getaway, or
             { icon: "checkout", name: "Check-out: 10:00 AM" },
             { icon: "quiet", name: "Quiet Hours: 10 PM - 8 AM" }
         ],
+        /**
+         * Property-specific wording for the direct-booking rental agreement (shared/rental-agreement.js).
+         * Facts come from docs/listings/MS811/MASTER.md. Changing any wording here also needs a VERSION bump there.
+         */
+        rentalAgreement: {
+            resort: "Majestic Sun building at Seascape Resort",
+            unitLabel: "Majestic Sun at Seascape Resort, Unit 811A",
+            county: "Walton County",
+            unit: "Westlight is a two-bedroom, two-bath Gulf-front condominium in Miramar Beach, Florida, with a king bed, a queen bed, a queen sleeper sofa in the living room, an in-unit washer and dryer, and a private balcony. It sleeps up to 6 guests.",
+            earlyLate: "Early check-in and late check-out are not guaranteed, so that cleaning and maintenance staff can prepare the unit. Your keycode works only from check-in time on the arrival date until check-out time on the departure date. From March through August the Host is generally unable to offer either. In the off-season the Host may agree in writing, subject to availability and a minimum fee of $50.",
+            accessNotes: [
+                "Access is by an electronic keycode in your arrival message. The code activates at check-in time and expires at check-out time. Detailed arrival instructions, parking and Wi-Fi information are sent about a week before check-in.",
+                "When you arrive, tell Seascape gate security that you are a guest of the condo. Luggage carts at the base of the elevator must stay outside the condo to protect the floors and furnishings."
+            ],
+            resortRules: [
+                "Pool access: everyone over age 12 must wear a Majestic Sun pool wristband in the pool area. Six wristbands are in the condo. Report any missing wristband when you arrive. Pool and fitness-center door codes are sent before arrival and are for registered guests only.",
+                "No front-desk registration is needed for this condo. If the resort or building ever requires registration or a fee, the Host will tell you and the Guest follows the steps and pays the resort directly.",
+                "Use the resort grills for grilling, not the balcony. Follow posted pool, beach and amenity signs.",
+                "Beach chairs and an umbrella are complimentary extras that may be in the condo. Follow beach-vendor setup rules, rinse sand off, let everything dry and return it after use."
+            ],
+            parkingRules: [
+                "One Seascape guest parking pass is included. Park in the garage and display the pass in your vehicle at all times.",
+                "Boats, trailers, RVs and commercial vehicles are not allowed.",
+                "Additional passes are $30 each if you ask the Host before arrival.",
+                "Return the parking pass to the condo at the end of your stay. A pass that is not returned costs $35."
+            ],
+            supplies: [
+                "Bed and bath linens are provided, along with a starter supply of paper products and detergents. Wash linens yourself during longer stays in the in-unit washer and dryer. Do not overload the machines, clear the dryer lint screen after each use, and never run them while you are out.",
+                "Bath towels and linens must stay in the condo. Please bring personal toiletries, extra paper products, extra detergent, beach towels and beach gear as needed.",
+                "Set the thermostat to Auto between 70 and 78 degrees and keep balcony and exterior doors closed while the air conditioning runs. Extreme settings can make the unit fail.",
+                "Close and secure the balcony doors when you leave the condo, especially in wind or rain."
+            ],
+            itemFees: [
+                "Missing pool wristband: $35 each.",
+                "Parking pass not returned: $35.",
+                "Missing beach towel: $35 each. Beach towels returned unwashed: $50 laundry fee. Missing beach tote bag: $100.",
+                "Damaged items: tell the Host promptly. Replacement charges may apply."
+            ],
+            extraRules: [
+                "Only registered guests may stay overnight, up to a maximum of six."
+            ],
+            checkoutSteps: [
+                "Take all trash to the trash chutes near the east elevators.",
+                "Load and start the dishwasher.",
+                "Unplug small appliances.",
+                "Put used linens in the laundry basket and used towels in the bathtub.",
+                "Wash, dry and fold the beach towels and put them in the beach tote bag. Rinse, dry and return the beach chairs and umbrella.",
+                "Leave the wristbands in the kitchen drawer and bring the parking pass back to the condo.",
+                "Set the thermostat to the checkout setting in your departure instructions, close and lock all windows and balcony doors, and lock the entry door."
+            ]
+        },
         /** Shown under Availability & Pricing (overrides first house-rule chips) */
         availabilityChips: [
             "2 Bedrooms 2 Bath",
@@ -1759,5 +1890,5 @@ const REVIEWS = {
 
 // Export for use in app.js
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { PROPERTIES, REVIEWS, SITE_BASE_URL, SITE_CONTACT, WEB3FORMS_ACCESS_KEY };
+    module.exports = { PROPERTIES, REVIEWS, SITE_BASE_URL, SITE_CONTACT, WEB3FORMS_ACCESS_KEY, BOOKING_API_URL, BOOKING_PROPERTY_IDS, PAYMENT_HANDLES };
 }

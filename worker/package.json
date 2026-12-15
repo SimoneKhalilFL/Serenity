@@ -1,0 +1,17 @@
+{
+  "name": "stayatflorida-booking-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Direct booking backend for stayatflorida.com: Stripe card payments, scheduled balance + damage-deposit holds, iCal export, owner/guest emails.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute stayatflorida-bookings --remote --file=schema.sql",
+    "db:init:local": "wrangler d1 execute stayatflorida-bookings --local --file=schema.sql",
+    "test": "node --test test/index.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

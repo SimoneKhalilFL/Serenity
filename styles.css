@@ -1264,6 +1264,164 @@ button {
     color: var(--text-primary);
 }
 
+/* ---- Direct booking window (booking.js) ---- */
+.dbk-modal {
+    max-width: 560px;
+}
+
+#dbk-form .form-group {
+    margin-bottom: 1rem;
+}
+
+#dbk-form .form-group > label:not(.dbk-check) {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 0.375rem;
+    color: var(--text-primary);
+}
+
+#dbk-form label .required {
+    color: #e53e3e;
+}
+
+#dbk-form input[type="text"],
+#dbk-form input[type="email"],
+#dbk-form input[type="tel"],
+#dbk-form select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    font-family: inherit;
+    background: #fff;
+    transition: var(--transition);
+    box-sizing: border-box;
+}
+
+#dbk-form input:focus,
+#dbk-form select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+#dbk-form input.invalid {
+    border-color: #e53e3e;
+}
+
+#dbk-form button[type="submit"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0.5rem;
+}
+
+.dbk-note {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    margin: 0 0 0.75rem;
+    color: var(--text-primary);
+}
+
+.dbk-note--save {
+    background: #ecfdf5;
+    border: 1px solid #99f6e4;
+    border-radius: var(--radius-md);
+    padding: 0.625rem 0.75rem;
+}
+
+.dbk-note--warn {
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    border-radius: var(--radius-md);
+    padding: 0.625rem 0.75rem;
+}
+
+.dbk-summary {
+    margin-bottom: 0.75rem;
+}
+
+.dbk-method {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.75rem;
+    margin: 0 0 1rem;
+}
+
+.dbk-method legend {
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0 0.375rem;
+}
+
+.dbk-radio,
+.dbk-check {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    margin: 0.375rem 0;
+    cursor: pointer;
+}
+
+.dbk-radio input,
+.dbk-check input {
+    margin-top: 0.2rem;
+    flex-shrink: 0;
+}
+
+.dbk-agreement {
+    max-height: 11rem;
+    overflow-y: auto;
+    background: var(--bg-light);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 0.875rem;
+    margin: 0 0 1rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+.dbk-agreement--full {
+    max-height: 16rem;
+}
+
+.dbk-agreement h4 {
+    margin: 0.75rem 0 0.25rem;
+    font-size: 0.8125rem;
+}
+
+.dbk-agreement ul {
+    margin: 0.5rem 0;
+    padding-left: 1.125rem;
+}
+
+.dbk-agreement p {
+    margin: 0 0 0.5rem;
+}
+
+.dbk-handles {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    font-size: 0.9375rem;
+}
+
+.dbk-handles li {
+    padding: 0.25rem 0;
+}
+
+.dbk-fineprint {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin: 0.75rem 0 0;
+    text-align: center;
+    line-height: 1.45;
+}
+
 .form-config-warning {
     font-size: 0.8125rem;
     line-height: 1.45;
@@ -1956,9 +2114,14 @@ button {
     transition: var(--transition);
 }
 
-.calendar-nav button:hover {
+.calendar-nav button:hover:not(:disabled) {
     background-color: var(--primary-color);
     color: white;
+}
+
+.calendar-nav button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
 }
 
 .calendar-weekdays {
@@ -1995,7 +2158,7 @@ button {
     border: 2px solid transparent;
 }
 
-.calendar-day:not(.empty):not(.unavailable):not(.past):not(.turnover-checkout):hover {
+.calendar-day:not(.empty):not(.unavailable):not(.past):not(.beyond-horizon):not(.turnover-checkout):hover {
     background-color: var(--bg-light);
     border-color: var(--primary-color);
 }
@@ -2017,6 +2180,19 @@ button {
     background-color: #D1D5DB;
     color: #6B7280;
     border-color: #9CA3AF;
+}
+
+.calendar-day.beyond-horizon {
+    background-color: #EEF2F7;
+    color: #9AA3B2;
+    cursor: not-allowed;
+    border: 2px solid #E5E7EB;
+}
+
+.calendar-day.beyond-horizon:hover {
+    background-color: #E5EAF1;
+    color: #7B8494;
+    border-color: #D1D5DB;
 }
 
 .calendar-day.unavailable {
@@ -2106,6 +2282,18 @@ button {
 .legend-color.turnover {
     background: linear-gradient(135deg, #FCA5A5 50%, #FFFFFF 50%);
     border: 1px solid #DC2626;
+}
+
+.legend-color.beyond-horizon {
+    background-color: #EEF2F7;
+    border: 1px solid #D1D5DB;
+}
+
+.calendar-horizon-note {
+    margin: 0.85rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
 }
 
 .calendar-legend {

@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const TARGETS = ['styles.css', 'app.js', 'config.js', 'products.js'];
+const TARGETS = ['styles.css', 'app.js', 'config.js', 'products.js', 'booking.js', 'shared/booking-pricing.js', 'shared/rental-agreement.js'];
 const HTML_FILES = ['index.html', 'privacy.html', 'terms.html', '404.html', 'gear.html'];
 
 function deployStamp() {

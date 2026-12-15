@@ -1,0 +1,42 @@
+name = "stayatflorida-booking"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Short iCal feed host for Booking.com (their importer rejects the long workers.dev URL).
+# Custom Domain: Cloudflare creates the DNS record + cert for this subdomain only.
+workers_dev = true
+routes = [
+  { pattern = "ical.stayatflorida.com", custom_domain = true }
+]
+
+# Public values (no secrets here). Secrets are set with `wrangler secret put` -- see worker/README.md.
+[vars]
+SITE_URL = "https://stayatflorida.com"
+SITE_ORIGIN = "https://stayatflorida.com"
+OWNER_EMAIL = "FloridaRental2020@gmail.com"
+OWNER_PHONE = "(281) 706-1652"
+# Set to your deployed Worker URL after the first deploy (used in links inside emails and cron jobs),
+# e.g. https://stayatflorida-booking.<your-subdomain>.workers.dev
+WORKER_URL = "https://stayatflorida-booking.floridarental2020.workers.dev"
+# Sender must be on a domain verified in Resend, e.g. bookings@stayatflorida.com
+FROM_EMAIL = "StayAtFlorida <bookings@stayatflorida.com>"
+# Set to "1" only for local testing so http://127.0.0.1 / localhost can call the API.
+ALLOW_LOCAL = "0"
+# Stripe mode is decided by the secret key you set (sk_test_... or sk_live_...).
+
+# Fill in after: wrangler d1 create stayatflorida-bookings
+[[d1_databases]]
+binding = "DB"
+database_name = "stayatflorida-bookings"
+database_id = "04424a6b-5152-462c-9d93-cefb97f8b201"
+
+# Bucket created with: wrangler r2 bucket create stayatflorida-agreements
+[[r2_buckets]]
+binding = "AGREEMENTS"
+bucket_name = "stayatflorida-agreements"
+
+# Scheduled jobs: every 15 minutes (calendar poll + conflict check). Daily jobs
+# (balance charges, deposit holds, guest messages, tax report) run once per day
+# after 9am Central from inside the same trigger.
+[triggers]
+crons = ["*/15 * * * *"]
