@@ -1,5 +1,5 @@
 {
-  "_comment": "Copy to pricelabs-feeds.config.json for local runs, OR paste into the PRICELABS_FEEDS_JSON GitHub Actions secret. Keys are stayatflorida.com listing IDs (config.js PROPERTIES[].id). Direct booking syncs from VRBO so site nightlies match VRBO base + 5% Pricing Offset (not Airbnb +20%). Use PriceLabs VRBO unit IDs from GET /v1/listings_minimal (pms=vrbo).",
+  "_comment": "Copy to pricelabs-feeds.config.json for local runs, OR paste into the PRICELABS_FEEDS_JSON GitHub Actions secret. Keys are stayatflorida.com listing IDs (config.js PROPERTIES[].id). Direct booking syncs from VRBO finals (~4–5% above Airbnb guest rates; not Airbnb +20%). Use PriceLabs VRBO unit IDs from GET /v1/listings_minimal (pms=vrbo).",
   "listings": {
     "4": {
       "pricelabsListingId": "_units_0004_e58699ad-892c-4f78-867f-266ff7b8c186",

@@ -15,7 +15,8 @@
  *     }
  *   }
  *
- * Direct site nightlies sync from VRBO (base + 5% Pricing Offset), not Airbnb (+20%).
+ * Direct site nightlies sync from VRBO finals (typically ~4–5% above Airbnb
+ * guest rates via VRBO Pricing Offset), not Airbnb (+20%).
  *
  * Fallback strategy: if the API call for a listing fails, the existing
  * data/pricing-{id}.json is left untouched ("last good" prices). Only successful
