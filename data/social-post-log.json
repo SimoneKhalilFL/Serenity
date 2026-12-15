@@ -1,36 +1,6 @@
 {
   "posts": [
     {
-      "date": "2026-09-18",
-      "postedAt": "2026-09-18T23:45:59.294Z",
-      "surface": "reel",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 5,
-      "propertyName": "Westlight",
-      "assetId": "reel-wl-movie-sleep2",
-      "family": "wl-movie-sleep2",
-      "burns": [
-        "wl-movie-sleep2",
-        "ms-bedrooms-reel"
-      ],
-      "fingerprint": "reel|reel-wl-movie-sleep2|docs/social/schedule-ready/reels/reel-wl-movie-sleep2.mp4",
-      "campaign": "reel-lifestyle-2026-09",
-      "imageUrl": null,
-      "videoUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/reels/reel-wl-movie-sleep2.mp4",
-      "photoRel": null,
-      "videoRel": "docs/social/schedule-ready/reels/reel-wl-movie-sleep2.mp4",
-      "caption": "Sleep here. Wake up by the Gulf.\n\nBeach days are better when a real bedroom is waiting.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=reel-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "1433486618688252",
-      "facebookError": null,
-      "instagramMediaId": "18106032809239895",
-      "instagramError": null
-    },
-    {
       "date": "2026-09-19",
       "postedAt": "2026-09-19T17:06:50.282Z",
       "surface": "feed",
@@ -6181,6 +6151,39 @@
       "facebookPostId": "1145153271668329",
       "facebookError": null,
       "instagramMediaId": "17969797398232020",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-15",
+      "postedAt": "2026-12-15T11:16:51.558Z",
+      "surface": "feed",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 5,
+      "propertyName": "Westlight",
+      "assetId": "gen-feed-5-ms-masterbath-1",
+      "family": "gen-ms-masterbath-1",
+      "burns": [
+        "gen-ms-masterbath-1"
+      ],
+      "fingerprint": "feed|gen-feed-5-ms-masterbath-1|images/lodging/MS-MasterBath-1.png",
+      "campaign": "feed-lifestyle-2026-12",
+      "imageUrl": "https://stayatflorida.com/images/lodging/MS-MasterBath-1.png",
+      "videoUrl": null,
+      "photoRel": "images/lodging/MS-MasterBath-1.png",
+      "videoRel": null,
+      "caption": "Keep the balcony door open.\n\nCoffee, then the water. That is the morning.\n\nOpen nights: December 15 – January 1.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=feed-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [
+        "December 15 – January 1"
+      ],
+      "origin": "generate",
+      "sources": [
+        "images/lodging/MS-MasterBath-1.png"
+      ],
+      "facebookPostId": "274457265757585_122258240894295768",
+      "facebookError": null,
+      "instagramMediaId": "17900977389682352",
       "instagramError": null
     }
   ]
