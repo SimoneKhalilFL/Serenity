@@ -2,38 +2,6 @@
   "posts": [
     {
       "date": "2026-09-20",
-      "postedAt": "2026-09-20T17:22:55.231Z",
-      "surface": "feed",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 5,
-      "propertyName": "Westlight",
-      "assetId": "feed-wl-movie-coffee",
-      "family": "post-wl-movie-coffee-feed",
-      "burns": [
-        "post-wl-movie-coffee-feed"
-      ],
-      "fingerprint": "feed|feed-wl-movie-coffee|docs/social/schedule-ready/posts/post-wl-movie-coffee-4x5.jpg",
-      "campaign": "feed-lifestyle-2026-09",
-      "imageUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/posts/post-wl-movie-coffee-4x5.jpg",
-      "videoUrl": null,
-      "photoRel": "docs/social/schedule-ready/posts/post-wl-movie-coffee-4x5.jpg",
-      "videoRel": null,
-      "caption": "A much better morning routine\n\nStep 1: Make coffee. Step 2: Open the balcony door.\n\nOpen nights: September 20–23; October 17–20.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=feed-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [
-        "September 20–23",
-        "October 17–20"
-      ],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "274457265757585_122245557530295768",
-      "facebookError": null,
-      "instagramMediaId": "18132001771735725",
-      "instagramError": null
-    },
-    {
-      "date": "2026-09-20",
       "postedAt": "2026-09-20T19:14:04.798Z",
       "surface": "story",
       "slot": "lifestyle",
@@ -6186,6 +6154,37 @@
       "facebookPostId": "274457265757585_122258431502295768",
       "facebookError": null,
       "instagramMediaId": "18364374565173712",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-16",
+      "postedAt": "2026-12-16T07:51:08.227Z",
+      "surface": "story",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 4,
+      "propertyName": "Twenty First",
+      "assetId": "gen-story-4-tw-01-bath-three",
+      "family": "gen-tw-01-bath-three",
+      "burns": [
+        "gen-tw-01-bath-three"
+      ],
+      "fingerprint": "story|gen-story-4-tw-01-bath-three|images/lodging/tw-01-bath-three.jpg",
+      "campaign": "story-lifestyle-2026-12",
+      "imageUrl": "https://stayatflorida.com/images/lodging/tw-01-bath-three.jpg",
+      "videoUrl": null,
+      "photoRel": "images/lodging/tw-01-bath-three.jpg",
+      "videoRel": null,
+      "caption": "Nowhere you need to be.\n\nThe Gulf is the itinerary.\n\nTwenty First. Panama City Beach.\n\nPlan your stay → https://stayatflorida.com/listing-4.html?utm_source=social&utm_medium=social&utm_campaign=story-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [],
+      "origin": "generate",
+      "sources": [
+        "images/lodging/tw-01-bath-three.jpg"
+      ],
+      "facebookPostId": "1166864515754791",
+      "facebookError": null,
+      "instagramMediaId": "17942107680144205",
       "instagramError": null
     }
   ]
