@@ -2,37 +2,6 @@
   "posts": [
     {
       "date": "2026-09-22",
-      "postedAt": "2026-09-22T18:01:51.416Z",
-      "surface": "feed",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 5,
-      "propertyName": "Westlight",
-      "assetId": "feed-wl-movie-living",
-      "family": "post-wl-movie-living-feed",
-      "burns": [
-        "post-wl-movie-living-feed"
-      ],
-      "fingerprint": "feed|feed-wl-movie-living|docs/social/schedule-ready/posts/post-wl-movie-living-4x5.jpg",
-      "campaign": "feed-lifestyle-2026-09",
-      "imageUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/posts/post-wl-movie-living-4x5.jpg",
-      "videoUrl": null,
-      "photoRel": "docs/social/schedule-ready/posts/post-wl-movie-living-4x5.jpg",
-      "videoRel": null,
-      "caption": "Your living room for the week.\n\nCoffee here. Sunset watching here. Shoes optional.\n\nOpen nights: October 17–22.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=feed-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [
-        "October 17–22"
-      ],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "274457265757585_122245808750295768",
-      "facebookError": null,
-      "instagramMediaId": "18122748295841895",
-      "instagramError": null
-    },
-    {
-      "date": "2026-09-22",
       "postedAt": "2026-09-22T20:00:03.332Z",
       "surface": "story",
       "slot": "lifestyle",
@@ -6187,6 +6156,35 @@
       "facebookPostId": "1700960471518116",
       "facebookError": null,
       "instagramMediaId": "18156902938547902",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-18",
+      "postedAt": "2026-12-19T00:58:40.043Z",
+      "surface": "reel",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 4,
+      "propertyName": "Twenty First",
+      "assetId": "reel-tw-movie-morning",
+      "family": "tw-movie-morning",
+      "burns": [
+        "tw-movie-morning"
+      ],
+      "fingerprint": "reel|reel-tw-movie-morning|docs/social/schedule-ready/reels/reel-tw-movie-morning.mp4|recycle|2026-12-18",
+      "campaign": "reel-lifestyle-2026-12",
+      "imageUrl": null,
+      "videoUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/reels/reel-tw-movie-morning.mp4",
+      "photoRel": null,
+      "videoRel": "docs/social/schedule-ready/reels/reel-tw-movie-morning.mp4",
+      "caption": "This could be your morning.\n\nCoffee, then the water. Twenty First sits above this stretch of Panama City Beach.\n\nTwenty First. Panama City Beach.\n\nPlan your stay → https://stayatflorida.com/listing-4.html?utm_source=social&utm_medium=social&utm_campaign=reel-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [],
+      "origin": "recycle",
+      "sources": [],
+      "facebookPostId": "2055852581765711",
+      "facebookError": null,
+      "instagramMediaId": "18101120996146675",
       "instagramError": null
     }
   ]
