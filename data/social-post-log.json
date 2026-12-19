@@ -1,36 +1,6 @@
 {
   "posts": [
     {
-      "date": "2026-09-22",
-      "postedAt": "2026-09-22T23:56:27.984Z",
-      "surface": "reel",
-      "slot": "lifestyle",
-      "requestedSlot": "lifestyle",
-      "listingId": 5,
-      "propertyName": "Westlight",
-      "assetId": "reel-wl-movie-hook-morning",
-      "family": "wl-movie-hook-morning",
-      "burns": [
-        "wl-movie-hook-morning",
-        "ms-family-walk"
-      ],
-      "fingerprint": "reel|reel-wl-movie-hook-morning|docs/social/schedule-ready/reels/reel-wl-movie-hook-morning.mp4",
-      "campaign": "reel-lifestyle-2026-09",
-      "imageUrl": null,
-      "videoUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/reels/reel-wl-movie-hook-morning.mp4",
-      "photoRel": null,
-      "videoRel": "docs/social/schedule-ready/reels/reel-wl-movie-hook-morning.mp4",
-      "caption": "This could be your morning.\n\nA shoreline walk, then coffee on the Westlight balcony.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=reel-lifestyle-2026-09\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
-      "quoteKey": null,
-      "openings": [],
-      "origin": "catalog",
-      "sources": [],
-      "facebookPostId": "1464059208914334",
-      "facebookError": null,
-      "instagramMediaId": "18110635298147667",
-      "instagramError": null
-    },
-    {
       "date": "2026-09-23",
       "postedAt": "2026-09-23T18:21:04.316Z",
       "surface": "feed",
@@ -6185,6 +6155,35 @@
       "facebookPostId": "274457265757585_122258850914295768",
       "facebookError": null,
       "instagramMediaId": "18421049812087473",
+      "instagramError": null
+    },
+    {
+      "date": "2026-12-19",
+      "postedAt": "2026-12-19T20:01:11.391Z",
+      "surface": "story",
+      "slot": "lifestyle",
+      "requestedSlot": "lifestyle",
+      "listingId": 5,
+      "propertyName": "Westlight",
+      "assetId": "story-wl-movie-evening",
+      "family": "post-wl-movie-evening-story",
+      "burns": [
+        "post-wl-movie-evening-story"
+      ],
+      "fingerprint": "story|story-wl-movie-evening|docs/social/schedule-ready/posts/post-wl-movie-evening-9x16.jpg|recycle|2026-12-19",
+      "campaign": "story-lifestyle-2026-12",
+      "imageUrl": "https://raw.githubusercontent.com/SimoneKhalilFL/Serenity/main/docs/social/schedule-ready/posts/post-wl-movie-evening-9x16.jpg",
+      "videoUrl": null,
+      "photoRel": "docs/social/schedule-ready/posts/post-wl-movie-evening-9x16.jpg",
+      "videoRel": null,
+      "caption": "Reserved for you.\n\nA quiet dinner, then the water again. Westlight. Miramar Beach.\n\nWestlight. Miramar Beach.\n\nPlan your stay → https://stayatflorida.com/listing-5.html?utm_source=social&utm_medium=social&utm_campaign=story-lifestyle-2026-12\n\n#StayAtFlorida #PanamaCityBeach #MiramarBeach #GulfCoast",
+      "quoteKey": null,
+      "openings": [],
+      "origin": "recycle",
+      "sources": [],
+      "facebookPostId": "1161593123129829",
+      "facebookError": null,
+      "instagramMediaId": "18121689737162389",
       "instagramError": null
     }
   ]
