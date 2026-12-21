@@ -37,7 +37,7 @@ const SITE_CONTACT = {
     phoneTel: '',
     phoneDisplay: '',
     replyBlurb: 'Simone typically replies to inquiries within 2 hours. Email is the fastest way to reach us.',
-    cancellationNote: 'Full refund if you cancel 46 or more days before check-in. 50% refund 31–45 days out. Non-refundable within 30 days of check-in.',
+    cancellationNote: 'Full refund if you cancel 60 or more days before check-in. Non-refundable within 60 days of check-in.',
     // ------------------------------------------------------------------
     // Host trust badges (Phase 3 initiative #40 — surface Superhost on Website)
     // ------------------------------------------------------------------
@@ -674,7 +674,7 @@ You're a short drive — or an easy walk — from the best of Panama City Beach:
             },
             {
                 q: "What's the cancellation policy?",
-                a: "Full refund if you cancel 46 or more days before check-in. 50% refund for cancellations 31–45 days out. Non-refundable within 30 days of check-in."
+                a: "Full refund if you cancel 60 or more days before check-in. Non-refundable within 60 days of check-in."
             },
             {
                 q: "Are beach chairs and an umbrella provided?",

@@ -69,7 +69,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
             assert.equal(b.quote.nights, 3);
             // 3 nights x $200 + $100 uplift (property 4)
             assert.equal(b.quote.transfer.nightlyCents, 70000);
-            // inside the 46-day window => pay in full
+            // inside the 60-day window => pay in full
             assert.equal(b.quote.scheduleCard.full, true);
         });
 
@@ -124,9 +124,9 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
             assert.ok(row.hold_expires_at > new Date().toISOString());
             assert.equal(row.guest_email, 'jane@example.com');
             assert.equal(row.balance_status, 'scheduled');
-            assert.equal(row.balance_due_date, plus(60 - 46));
+            assert.equal(row.balance_due_date, plus(90 - pricing.BALANCE_DAYS_BEFORE_CHECKIN));
 
-            const exp = expectedQuote(4, plus(60), plus(63));
+            const exp = expectedQuote(4, plus(90), plus(93));
             assert.equal(row.total_cents, exp.card.totalCents);
             assert.equal(row.pay_now_cents, Math.ceil(exp.card.totalCents / 2));
             assert.equal(row.balance_cents, exp.card.totalCents - row.pay_now_cents);
@@ -147,7 +147,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
             assert.ok(row.pay_now_cents > exp.card.subtotalCents / 2);
         });
 
-        test('inside the 46-day window the guest pays in full', async () => {
+        test('inside the 60-day window the guest pays in full', async () => {
             const { body } = await bookCard({ checkIn: plus(20), checkOut: plus(23) });
             const row = await getRow(h.env, body.bookingId);
             assert.equal(row.pay_now_cents, row.total_cents);
@@ -156,9 +156,9 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
             assert.equal(row.balance_due_date, null);
         });
 
-        test('exactly 46 days out is paid in full; 47 days out is a deposit', async () => {
-            const a = (await bookCard({ checkIn: plus(46), checkOut: plus(47) })).body;
-            const b = (await bookCard({ checkIn: plus(47), checkOut: plus(48), guest: { name: 'Other Guest', email: 'o@example.com', phone: '555-000-1111' } })).body;
+        test('exactly 60 days out is paid in full; 61 days out is a deposit', async () => {
+            const a = (await bookCard({ checkIn: plus(60), checkOut: plus(61) })).body;
+            const b = (await bookCard({ checkIn: plus(61), checkOut: plus(62), guest: { name: 'Other Guest', email: 'o@example.com', phone: '555-000-1111' } })).body;
             assert.equal((await getRow(h.env, a.bookingId)).balance_cents, 0);
             assert.ok((await getRow(h.env, b.bookingId)).balance_cents > 0);
         });
@@ -166,14 +166,14 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
         test('overlapping card booking => 409 dates_taken; back-to-back is allowed', async () => {
             const first = await bookCard();
             assert.equal(first.res.status, 200);
-            const overlap = await bookCard({ checkIn: plus(62), checkOut: plus(65), guest: { name: 'Bob Two', email: 'b@example.com', phone: '555-222-3333' } });
+            const overlap = await bookCard({ checkIn: plus(92), checkOut: plus(95), guest: { name: 'Bob Two', email: 'b@example.com', phone: '555-222-3333' } });
             assert.equal(overlap.res.status, 409);
             assert.equal(overlap.body.code, 'dates_taken');
-            const inside = await bookCard({ checkIn: plus(61), checkOut: plus(62), guest: { name: 'Bob Two', email: 'b@example.com', phone: '555-222-3333' } });
+            const inside = await bookCard({ checkIn: plus(91), checkOut: plus(92), guest: { name: 'Bob Two', email: 'b@example.com', phone: '555-222-3333' } });
             assert.equal(inside.res.status, 409);
-            const adjacent = await bookCard({ checkIn: plus(63), checkOut: plus(65), guest: { name: 'Bob Two', email: 'b@example.com', phone: '555-222-3333' } });
+            const adjacent = await bookCard({ checkIn: plus(93), checkOut: plus(95), guest: { name: 'Bob Two', email: 'b@example.com', phone: '555-222-3333' } });
             assert.equal(adjacent.res.status, 200, JSON.stringify(adjacent.body));
-            const before = await bookCard({ checkIn: plus(57), checkOut: plus(60), guest: { name: 'Cy Three', email: 'c@example.com', phone: '555-333-4444' } });
+            const before = await bookCard({ checkIn: plus(87), checkOut: plus(90), guest: { name: 'Cy Three', email: 'c@example.com', phone: '555-333-4444' } });
             assert.equal(before.res.status, 200, JSON.stringify(before.body));
             // different property is unaffected
             const other = await bookCard({ propertyId: 5 });
@@ -192,13 +192,13 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
         test('insertBlockingBookingAtomic refuses a conflicting row even when the pre-check was skipped', async () => {
             await bookCard();
             const base = {
-                id: 'SAF-RACE01', property_id: 4, check_in: plus(61), check_out: plus(64), nights: 3, guests: 2,
+                id: 'SAF-RACE01', property_id: 4, check_in: plus(91), check_out: plus(94), nights: 3, guests: 2,
                 status: 'pending_payment', payment_method: 'card', guest_name: 'X Y', guest_email: 'x@example.com', guest_phone: '5551234567',
                 price_json: '{}', total_cents: 1, pay_now_cents: 1, agreement_json: '{}', hold_expires_at: new Date(Date.now() + 600000).toISOString(),
                 created_at: new Date().toISOString()
             };
             assert.equal(await insertBlockingBookingAtomic(h.env, base), false);
-            assert.equal(await insertBlockingBookingAtomic(h.env, { ...base, check_in: plus(70), check_out: plus(72) }), true);
+            assert.equal(await insertBlockingBookingAtomic(h.env, { ...base, check_in: plus(100), check_out: plus(102) }), true);
         });
 
         test('expired hold no longer blocks', async () => {
@@ -209,18 +209,18 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
         });
 
         test('dates blocked by an OTA feed => 409 (either feed)', async () => {
-            h.feeds[FEED_URLS[4][0]] = ics([{ start: plus(70), end: plus(72) }]);
-            const a = await bookCard({ checkIn: plus(69), checkOut: plus(71) });
+            h.feeds[FEED_URLS[4][0]] = ics([{ start: plus(100), end: plus(102) }]);
+            const a = await bookCard({ checkIn: plus(99), checkOut: plus(101) });
             assert.equal(a.res.status, 409);
             assert.equal(a.body.code, 'dates_taken');
             h.feeds[FEED_URLS[4][1]] = ics([{ start: plus(80), end: plus(81) }]);
             const b = await bookCard({ checkIn: plus(80), checkOut: plus(82) });
             assert.equal(b.res.status, 409);
             // the checkout day of an OTA stay is free
-            const c = await bookCard({ checkIn: plus(72), checkOut: plus(74) });
+            const c = await bookCard({ checkIn: plus(102), checkOut: plus(104) });
             assert.equal(c.res.status, 200, JSON.stringify(c.body));
             // transfer requests are refused for taken dates too
-            const t = await bookTransfer({ checkIn: plus(70), checkOut: plus(71) });
+            const t = await bookTransfer({ checkIn: plus(100), checkOut: plus(101) });
             assert.equal(t.res.status, 409);
         });
 
@@ -251,10 +251,10 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
         test('without feed secrets the site availability file is used', async () => {
             const h2 = makeHarness({ CALENDAR_FEEDS_JSON: '' });
             try {
-                h2.siteAvailability[4] = [plus(60)];
+                h2.siteAvailability[4] = [plus(90)];
                 const r = await worker.fetch(post('/api/book', bookBody()), h2.env, h2.ctx);
                 assert.equal(r.status, 409);
-                const r2 = await worker.fetch(post('/api/book', bookBody({ checkIn: plus(61), checkOut: plus(63) })), h2.env, h2.ctx);
+                const r2 = await worker.fetch(post('/api/book', bookBody({ checkIn: plus(91), checkOut: plus(93) })), h2.env, h2.ctx);
                 assert.equal(r2.status, 200);
             } finally {
                 h2.restore();
@@ -319,7 +319,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
             await bookTransfer({ checkIn: plus(100), checkOut: plus(102) });
             const res = await call(get('/api/availability/4'));
             const b = await json(res);
-            assert.deepEqual(b.dates, [plus(60), plus(61), plus(62)]);
+            assert.deepEqual(b.dates, [plus(90), plus(91), plus(92)]);
             assert.equal((await call(get('/api/availability/9'))).status, 404);
         });
     });
@@ -516,7 +516,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
             assert.equal(row.status, 'transfer_request');
             assert.equal(row.hold_expires_at, null);
             assert.equal(row.balance_status, 'manual');
-            const exp = expectedQuote(4, plus(60), plus(63));
+            const exp = expectedQuote(4, plus(90), plus(93));
             assert.equal(row.total_cents, exp.transfer.totalCents, 'transfer uses the transfer price');
             assert.equal(body.payNowCents, Math.ceil(exp.transfer.totalCents / 2));
             assert.equal(h.stripe.length, 0, 'no Stripe calls for transfers');
@@ -567,7 +567,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
             assert.equal(row.status, 'confirmed');
             assert.equal(row.paid_cents, row.pay_now_cents);
             assert.equal(row.balance_status, 'manual');
-            assert.deepEqual((await json(await call(get('/api/availability/4')))).dates, [plus(60), plus(61), plus(62)]);
+            assert.deepEqual((await json(await call(get('/api/availability/4')))).dates, [plus(90), plus(91), plus(92)]);
             const mail = h.mail(/Booking confirmed/, 'jane@example.com');
             assert.equal(mail.length, 1);
             assert.ok(attachmentIsPdf(mail[0].attachments[0]));
@@ -602,7 +602,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
         test('mark_paid refused when an OTA block appeared; nothing blocked', async () => {
             await bookTransfer();
             const { id, token } = adminTokenFrom(h.mail(/TRANSFER REQUEST/)[0]);
-            h.feeds[FEED_URLS[4][1]] = ics([{ start: plus(62), end: plus(64) }]);
+            h.feeds[FEED_URLS[4][1]] = ics([{ start: plus(92), end: plus(94) }]);
             h.emails.length = 0;
             await call(adminPost(id, token, 'mark_paid'));
             assert.equal((await getRow(h.env, id)).status, 'transfer_request');
@@ -947,7 +947,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
         test('disabled with a reason for pending, transfer-request, cancelled and expired bookings; POST sends nothing', async () => {
             const cases = [
                 await insertBooking(h.env, { status: 'pending_payment', hold_expires_at: new Date(Date.now() + 600000).toISOString() }),
-                await insertBooking(h.env, { status: 'transfer_request', payment_method: 'transfer', check_in: plus(70), check_out: plus(72) }),
+                await insertBooking(h.env, { status: 'transfer_request', payment_method: 'transfer', check_in: plus(100), check_out: plus(102) }),
                 await insertBooking(h.env, { status: 'cancelled', check_in: plus(80), check_out: plus(82) }),
                 await insertBooking(h.env, { status: 'expired', check_in: plus(90), check_out: plus(92) })
             ];
@@ -1071,12 +1071,12 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
     // ------------------------------------------------------------ g. ical export
     describe('g. iCal export route', () => {
         test('contains confirmed direct bookings only', async () => {
-            const confirmed = await insertBooking(h.env, { check_in: plus(60), check_out: plus(63) });
-            await insertBooking(h.env, { check_in: plus(70), check_out: plus(72), status: 'transfer_request', payment_method: 'transfer' });
+            const confirmed = await insertBooking(h.env, { check_in: plus(90), check_out: plus(93) });
+            await insertBooking(h.env, { check_in: plus(100), check_out: plus(102), status: 'transfer_request', payment_method: 'transfer' });
             await insertBooking(h.env, { check_in: plus(80), check_out: plus(82), status: 'pending_payment', hold_expires_at: new Date(Date.now() + 600000).toISOString() });
             await insertBooking(h.env, { check_in: plus(90), check_out: plus(92), status: 'cancelled' });
             await insertBooking(h.env, { check_in: plus(100), check_out: plus(102), status: 'expired' });
-            const otherCondo = await insertBooking(h.env, { property_id: 5, check_in: plus(60), check_out: plus(63) });
+            const otherCondo = await insertBooking(h.env, { property_id: 5, check_in: plus(90), check_out: plus(93) });
 
             const link = await icalLink(h.env, null, 4);
             assert.match(link, /^https:\/\/w\.example\/ical\/4\/[a-f0-9]{40}\.ics$/);
@@ -1086,8 +1086,8 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
             const text = await res.text();
             assert.equal((text.match(/BEGIN:VEVENT/g) || []).length, 1);
             assert.ok(text.includes(`UID:${confirmed.id}@stayatflorida.com`));
-            assert.ok(text.includes(`DTSTART;VALUE=DATE:${plus(60).replace(/-/g, '')}`));
-            assert.ok(text.includes(`DTEND;VALUE=DATE:${plus(63).replace(/-/g, '')}`));
+            assert.ok(text.includes(`DTSTART;VALUE=DATE:${plus(90).replace(/-/g, '')}`));
+            assert.ok(text.includes(`DTEND;VALUE=DATE:${plus(93).replace(/-/g, '')}`));
             assert.ok(!text.includes(otherCondo.id));
             assert.ok(!text.includes('Jane') && !text.includes('example.com'), 'no guest data in the public feed');
         });
@@ -1103,11 +1103,11 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
         });
 
         test('the feed we publish is parseable by our own parser', async () => {
-            await insertBooking(h.env, { check_in: plus(60), check_out: plus(62) });
+            await insertBooking(h.env, { check_in: plus(90), check_out: plus(92) });
             const link = await icalLink(h.env, null, 4);
             const text = await (await call(get(link.replace('https://w.example', '')))).text();
             const { parseIcsBlockedNights } = await import('../src/ical.js');
-            assert.deepEqual(parseIcsBlockedNights(text), [plus(60), plus(61)]);
+            assert.deepEqual(parseIcsBlockedNights(text), [plus(90), plus(91)]);
             void EMPTY_ICS;
         });
     });

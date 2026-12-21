@@ -13,6 +13,15 @@ scripts/social-meta.config.json
 # (which doesn't heredoc). Should never be committed.
 .tmp-commit-msg.txt
 
+# Private bookkeeping / guest data / local samples — never publish (site deploys the repo root)
+docs/finance/
+handbook/
+social/
+scripts/__pycache__/
+__pycache__/
+SAMPLE-Agreement-*.pdf
+worker/SAMPLE-Agreement-*.pdf
+
 # Private / research artifacts — never commit
 # Personal Gmail exports (customer service / support archives) containing PII
 images/lodging/[[]#*[]] Collections*

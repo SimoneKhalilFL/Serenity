@@ -43,7 +43,7 @@ Rendered by `index.html` shared nav. Present on every page: homepage, property d
 | Hero copy | Wake up above the emerald Gulf and spend the day on sugar-white sand. Twenty First is a three-bedroom, three-bath beachfront retreat designed for families who want to slow down, watch the water, and reconnect. | `listingHeroCopy` |
 | **Primary CTA (FROZEN)** | **Check Availability** | *(button — `app.js#renderPropertyDetail` primary CTA)* |
 | **Secondary CTA (FROZEN)** | **View Photos** | *(button)* |
-| Trust chip strip *(beneath CTAs)* | 5.0★ · Sleeps up to 8 · Simone replies within 2 hours · Full refund 46+ days out | *(rendered by `app.js#renderListingHeroTrustStrip`)* |
+| Trust chip strip *(beneath CTAs)* | 5.0★ · Sleeps up to 8 · Simone replies within 2 hours · Full refund 60+ days out | *(rendered by `app.js#renderListingHeroTrustStrip`)* |
 
 **CTA freeze (MASTER §12, Final Polish 2026-07-02):** `Check Availability` and `View Photos` are frozen. Do not swap `Check Availability` for `See Available Dates` or any other variant. Do not swap `View Photos` for `See Photos` / `Gallery`.
 
@@ -93,7 +93,7 @@ Three cards. Placement: below `Stay Details` / description, above `Reviews`.
 > Same layout, same finishes, same view. If something changes between booking and check-in, you'll hear it from the owner first — not from the front desk on arrival.
 
 **Card 3 — Cancellation terms are on this page.**
-> Full refund if you cancel 46 or more days out. 50% refund 31–45 days before check-in. Non-refundable within 30 days. You see the policy before you email — no surprises at the checkout page.
+> Full refund if you cancel 60 or more days before check-in. Non-refundable within 60 days of check-in. You see the policy before you email — no surprises at the checkout page.
 
 ## Property Description
 
@@ -188,7 +188,7 @@ Rendered as an accordion on the property page and emitted as `FAQPage` JSON-LD b
 |---|---|---|
 | 1 | Is parking included? | Yes — up to two on-site parking passes are included with the Resort Registration Fee, plus wristbands for all occupants over age 12. Registration details are in the pre-arrival email. |
 | 2 | How do I get to the beach from the condo? | Direct beach access from the resort — elevator down, cross the resort deck, and you're on the sand. |
-| 3 | What's the cancellation policy? | Full refund if you cancel 46 or more days before check-in. 50% refund for cancellations 31–45 days out. Non-refundable within 30 days of check-in. |
+| 3 | What's the cancellation policy? | Full refund if you cancel 60 or more days before check-in. Non-refundable within 60 days of check-in. |
 | 4 | Are beach chairs and an umbrella provided? | Complimentary beach chairs and umbrella are available in the condo for you to use throughout your stay. If you'd prefer a full setup on the sand, beach chair and umbrella rental is also available for purchase directly on the beach from local vendors. |
 | 5 | Are pets allowed? | No pets. |
 | 6 | What are the check-in and check-out times? | Check-in from 4:00 PM. Check-out by 10:00 AM. Precise arrival instructions and the lockbox code are emailed the morning of check-in. |
@@ -236,7 +236,7 @@ Typography improvements this pass (no content changes):
 
 ### JSON-LD `priceRange`
 
-`$125-$660` — owner-verified seasonal range. Widened from `$125-$610` on 2026-07-02 to reflect the observed PriceLabs peak of $660 on Labor Day Sunday (Sep 6 2026). See MASTER §21 Fee Schedule. Daily overrides in `data/pricing-4.json` (Jul 2026 → Mar 2027, 225 dated prices).
+`$125-$750` — owner-verified seasonal range. Widened to `$750` on 2026-12-14 after Mar–Aug lift toward market p50. See MASTER §21 Fee Schedule. Daily overrides in `data/pricing-4.json`.
 
 ### Alt Text (per photo)
 

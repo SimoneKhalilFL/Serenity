@@ -93,7 +93,7 @@ Three cards. Placement: below `Stay Details` / description, above `Reviews`. Sam
 > Same layout, same finishes, same view. If something changes between booking and check-in, you'll hear it from the owner first — not from the front desk on arrival.
 
 **Card 3 — Cancellation terms are on this page.**
-> Full refund if you cancel 60 or more days out. 50% refund 31–60 days before check-in. Non-refundable within 30 days. You see the policy before you email — no surprises at the checkout page. *(⚠ Verify current MS811 cancellation policy matches; MASTER §17 has cancellation working canonical pending Revenue Manager sign-off. If different, update this card + FAQ #3 together.)*
+> Full refund if you cancel 60 or more days before check-in. Non-refundable within 60 days of check-in. You see the policy before you email — no surprises at the checkout page.
 
 ## Property Description
 

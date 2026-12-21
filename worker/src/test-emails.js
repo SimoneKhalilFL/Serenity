@@ -44,7 +44,7 @@ export function sampleBooking(propertyId, method = 'card', over = {}) {
         paid_cents: payNow,
         refunded_cents: 0,
         balance_cents: price.totalCents - payNow,
-        balance_due_date: '2027-04-16',
+        balance_due_date: '2027-04-02',
         balance_status: card ? 'scheduled' : 'manual',
         security_deposit_cents: 30000,
         deposit_hold_status: 'none',

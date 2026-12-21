@@ -286,8 +286,8 @@ export function get(path, headers = {}) {
 export function bookBody(over = {}) {
     return {
         propertyId: 4,
-        checkIn: plus(60),
-        checkOut: plus(63),
+        checkIn: plus(90),
+        checkOut: plus(93),
         guests: 2,
         method: 'card',
         guest: { name: 'Jane Tester', email: 'jane@example.com', phone: '(555) 123-4567' },
@@ -335,8 +335,8 @@ export async function getRow(env, id) {
 let seq = 0;
 /** Insert a booking row directly (bypasses the API). */
 export async function insertBooking(env, over = {}) {
-    const checkIn = over.check_in || plus(60);
-    const checkOut = over.check_out || plus(63);
+    const checkIn = over.check_in || plus(90);
+    const checkOut = over.check_out || plus(93);
     const property = over.property_id || 4;
     const total = over.total_cents != null ? over.total_cents : 100000;
     const payNow = over.pay_now_cents != null ? over.pay_now_cents : Math.ceil(total / 2);
@@ -363,7 +363,7 @@ export async function insertBooking(env, over = {}) {
         total_cents: total,
         pay_now_cents: payNow,
         balance_cents: total - payNow,
-        balance_due_date: pricing.addDays(checkIn, -46),
+        balance_due_date: pricing.addDays(checkIn, -pricing.BALANCE_DAYS_BEFORE_CHECKIN),
         balance_status: 'scheduled',
         security_deposit_cents: 30000,
         deposit_hold_status: 'none',

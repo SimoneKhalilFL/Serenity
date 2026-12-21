@@ -219,7 +219,7 @@ describe('PDF writer', () => {
             id: 'SAF-TEST01', check_in: '2027-06-01', check_out: '2027-06-04', nights: 3, guests: 2,
             payment_method: 'card', guest_name: 'Jane Tester', guest_email: 'j@example.com', guest_phone: '555-1234567',
             price_json: JSON.stringify({ nightlyCents: 60000, cleaningCents: 20000, taxCents: 9600, taxBreakdown: { state: 4800, local: 800, county: 4000 }, totalCents: 89600 }),
-            total_cents: 89600, pay_now_cents: 44800, balance_cents: 44800, balance_due_date: '2027-04-16', security_deposit_cents: 30000,
+            total_cents: 89600, pay_now_cents: 44800, balance_cents: 44800, balance_due_date: '2027-04-02', security_deposit_cents: 30000,
             agreement_json: JSON.stringify({ typedName: 'Jane Tester', over25: true, accepted: true, acceptedAt: '2026-12-03T00:00:00.000Z', ip: '1.1.1.1', version: 'v1' })
         };
         const s = Buffer.from(buildAgreementPdf(getProperty(4), booking)).toString('latin1');
@@ -258,7 +258,7 @@ describe('rental agreement terms', () => {
     test('core protections are present for both condos', () => {
         for (const id of [4, 5]) {
             const t = textOf(agreementTerms(getProperty(id), baseBooking()));
-            for (const phrase of ['25 years of age or older', 'mandatory evacuation order', 'not a residential lease', 'Service animals', 'Quiet hours are 10 PM - 8 AM', 'No smoking', 'No parties', 'governed by Florida law', 'Full refund if you cancel 46 or more days', '$300.00', 'not a limit on what the Guest owes', 'balcony', 'Unaccompanied guests under 25', 'Fines and agreed charges', '$500.00', '$300.00', 'indemnify', 'dial 911', 'No refunds are given for temporary outages']) {
+            for (const phrase of ['25 years of age or older', 'mandatory evacuation order', 'not a residential lease', 'Service animals', 'Quiet hours are 10 PM - 8 AM', 'No smoking', 'No parties', 'governed by Florida law', 'Full refund if you cancel 60 or more days', '$300.00', 'not a limit on what the Guest owes', 'balcony', 'Unaccompanied guests under 25', 'Fines and agreed charges', '$500.00', '$300.00', 'indemnify', 'dial 911', 'No refunds are given for temporary outages']) {
                 assert.ok(t.includes(phrase), `${id}: ${phrase}`);
             }
         }

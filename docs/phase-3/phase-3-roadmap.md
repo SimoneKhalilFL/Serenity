@@ -76,7 +76,7 @@ Numbering follows the user's Phase 3 request verbatim.
 - [ ] Amenity checklists filled to 100% on all platforms (missing amenities hurt search ranking on all three big OTAs).
 - [ ] House rules aligned to MASTER §17 across all platforms.
 - [ ] Review-response cadence set (respond to every review within 48h with a personalized reply — improves host score on Airbnb + VRBO both).
-- [ ] Cancellation policy verified consistent (currently `Full refund 46+ days, 50% 31-45 days, non-refundable within 30 days` per TW2111 MASTER — same on MS811? confirm).
+- [ ] Cancellation policy verified consistent (currently `Full refund 60+ days, non-refundable within 60 days` per TW2111 MASTER — same on MS811 (owner-confirmed 2026-12-21)).
 - [ ] Instant-book decision: on or off, per platform, with a documented reason.
 
 **Dependencies:** §3.1 must be at least 60% complete before OTA work starts (need MASTER stable).

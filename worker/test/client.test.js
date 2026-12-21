@@ -115,7 +115,7 @@ describe('booking.js in a fake browser sandbox', { skip: SKIP_REASON }, () => {
     test('disabled while BOOKING_API_URL is empty (shipped config): old flow untouched', () => {
         const s = makeSandbox({});
         assert.equal(s.run('isDirectBookingEnabled()'), false);
-        s.select(plus(60), plus(63));
+        s.select(plus(90), plus(93));
         assert.equal(s.run('renderDirectPriceCalculator(currentProperty, "")'), false);
         assert.equal(s.run('getDirectQuote(currentProperty)'), null);
         assert.equal(s.elements['price-calculator'].innerHTML, '');
@@ -123,18 +123,18 @@ describe('booking.js in a fake browser sandbox', { skip: SKIP_REASON }, () => {
 
     test('getDirectQuote returns the shared-pricing numbers', () => {
         const s = makeSandbox({ apiUrl: 'https://w.example' });
-        s.select(plus(60), plus(63));
-        const exp = expected(4, plus(60), plus(63));
+        s.select(plus(90), plus(93));
+        const exp = expected(4, plus(90), plus(93));
         assert.equal(s.run('getDirectQuote(currentProperty).quote.card.totalCents'), exp.card.totalCents);
         assert.equal(s.run('getDirectQuote(currentProperty).quote.transfer.totalCents'), exp.transfer.totalCents);
         assert.equal(s.run('getDirectQuote(currentProperty).sameDay'), false);
-        assert.equal(s.run('getDirectQuote(currentProperty).quote.scheduleCard.balanceDueDate'), plus(60 - 46));
+        assert.equal(s.run('getDirectQuote(currentProperty).quote.scheduleCard.balanceDueDate'), plus(90 - pricing.BALANCE_DAYS_BEFORE_CHECKIN));
     });
 
     test('renderDirectPriceCalculator shows the CARD price, schedule, transfer saving, Book now', () => {
         const s = makeSandbox({ apiUrl: 'https://w.example' });
-        s.select(plus(60), plus(63));
-        const exp = expected(4, plus(60), plus(63));
+        s.select(plus(90), plus(93));
+        const exp = expected(4, plus(90), plus(93));
         assert.equal(s.run('renderDirectPriceCalculator(currentProperty, \'<div id="trust"></div>\')'), true);
         const calc = s.elements['price-calculator'].innerHTML;
         assert.ok(calc.includes(money(exp.card.totalCents / 100)), 'card total in calculator');
@@ -153,7 +153,7 @@ describe('booking.js in a fake browser sandbox', { skip: SKIP_REASON }, () => {
         assert.ok(!/NaN|undefined/.test(calc + quick), 'no NaN/undefined in output');
     });
 
-    test('inside the 46-day window the sidebar says pay in full', () => {
+    test('inside the 60-day window the sidebar says pay in full', () => {
         const s = makeSandbox({ apiUrl: 'https://w.example' });
         s.select(plus(20), plus(22), 5);
         assert.equal(s.run('renderDirectPriceCalculator(currentProperty, "")'), true);
@@ -183,17 +183,17 @@ describe('booking.js in a fake browser sandbox', { skip: SKIP_REASON }, () => {
 
     test('property without direct booking falls through (returns false)', () => {
         const s = makeSandbox({ apiUrl: 'https://w.example' });
-        s.select(plus(60), plus(63), 1);
+        s.select(plus(90), plus(93), 1);
         assert.equal(s.run('renderDirectPriceCalculator(currentProperty, "")'), false);
     });
 
     test('booking window: quote comes from the Worker, form renders; same-day shows message', async () => {
         const s = makeSandbox({ apiUrl: 'https://w.example', fetchImpl: workerFetch });
-        s.select(plus(60), plus(63));
+        s.select(plus(90), plus(93));
         assert.equal(s.run('showDirectBookingModal()'), true);
         await new Promise((r) => setTimeout(r, 200));
         const body = s.elements['dbk-body'].innerHTML;
-        const exp = expected(4, plus(60), plus(63));
+        const exp = expected(4, plus(90), plus(93));
         assert.ok(body.includes('Continue to secure payment'), body.slice(0, 300));
         assert.ok(body.includes(pricing.formatMoney(exp.card.totalCents)), 'card total');
         assert.ok(body.includes(pricing.formatMoney(Math.ceil(exp.card.totalCents / 2))), 'deposit on the button');
@@ -215,7 +215,7 @@ describe('booking.js in a fake browser sandbox', { skip: SKIP_REASON }, () => {
     test('the booking form shows the full agreement for the chosen condo', async () => {
         for (const [id, mustHave, mustNot] of [[4, ['Tidewater Beach Resort', 'designated chute', '$54.04'], ['Seascape', '2111']], [5, ['Seascape Resort', 'washer and dryer', 'Boats, trailers, RVs'], ['Tidewater', '$54.04', '811A']]]) {
             const s = makeSandbox({ apiUrl: 'https://w.example', fetchImpl: workerFetch });
-            s.select(plus(60), plus(63), id);
+            s.select(plus(90), plus(93), id);
             s.run('showDirectBookingModal()');
             await new Promise((r) => setTimeout(r, 200));
             const body = s.elements['dbk-body'].innerHTML;
@@ -223,14 +223,14 @@ describe('booking.js in a fake browser sandbox', { skip: SKIP_REASON }, () => {
             for (const t of mustHave) assert.ok(body.includes(t), `${id} should mention ${t}`);
             for (const t of mustNot) assert.ok(!body.includes(t), `${id} must not mention ${t}`);
             assert.ok(body.includes('$300.00'), 'deposit amount');
-            assert.ok(body.includes('Full refund if you cancel 46 or more days'), 'cancellation policy text');
+            assert.ok(body.includes('Full refund if you cancel 60 or more days'), 'cancellation policy text');
             assert.ok(!/NaN|undefined|\[object/.test(body), 'no broken placeholders');
         }
     });
 
     test('card submit posts to the Worker and redirects to Stripe Checkout', async () => {
         const s = makeSandbox({ apiUrl: 'https://w.example', fetchImpl: workerFetch });
-        s.select(plus(60), plus(63));
+        s.select(plus(90), plus(93));
         s.run('showDirectBookingModal()');
         await new Promise((r) => setTimeout(r, 200));
         Object.assign(s.el('dbk-name'), { value: 'Jane Tester' });
@@ -246,7 +246,7 @@ describe('booking.js in a fake browser sandbox', { skip: SKIP_REASON }, () => {
         assert.equal(s.tracked[0][0], 'InitiateCheckout');
         const row = await h.env.DB.prepare('SELECT * FROM bookings').first();
         assert.equal(row.status, 'pending_payment');
-        assert.equal(row.check_in, plus(60));
+        assert.equal(row.check_in, plus(90));
         assert.equal(row.guests, 2);
         assert.ok(JSON.parse(row.agreement_json).over25 === true);
     });
@@ -254,7 +254,7 @@ describe('booking.js in a fake browser sandbox', { skip: SKIP_REASON }, () => {
     test('submit validation blocks before any request (unchecked age box)', async () => {
         let calls = 0;
         const s = makeSandbox({ apiUrl: 'https://w.example', fetchImpl: async (u, i) => { if (String(u).includes('/api/book')) calls++; return workerFetch(u, i); } });
-        s.select(plus(60), plus(63));
+        s.select(plus(90), plus(93));
         s.run('showDirectBookingModal()');
         await new Promise((r) => setTimeout(r, 200));
         Object.assign(s.el('dbk-name'), { value: 'Jane Tester' });
@@ -270,12 +270,12 @@ describe('booking.js in a fake browser sandbox', { skip: SKIP_REASON }, () => {
 
     test('transfer submit shows handles and the "not held" warning', async () => {
         const s = makeSandbox({ apiUrl: 'https://w.example', fetchImpl: workerFetch });
-        s.select(plus(60), plus(63));
+        s.select(plus(90), plus(93));
         s.run('showDirectBookingModal()');
         await new Promise((r) => setTimeout(r, 200));
         s.sandbox.document.querySelector = () => ({ value: 'transfer' });
         s.run('dbkMethodChanged()');
-        const exp = expected(4, plus(60), plus(63));
+        const exp = expected(4, plus(90), plus(93));
         assert.ok(s.el('dbk-summary').innerHTML.includes(pricing.formatMoney(exp.transfer.totalCents)), 'transfer price shown after choosing transfer');
         assert.ok(s.el('dbk-submit').textContent.includes('Request to book'));
         const summary = s.el('dbk-summary').innerHTML;
@@ -304,9 +304,9 @@ describe('booking.js in a fake browser sandbox', { skip: SKIP_REASON }, () => {
     test('dbkFetchDirectBlocks reads the Worker availability feed', async () => {
         const s = makeSandbox({ apiUrl: 'https://w.example', fetchImpl: workerFetch });
         const { insertBooking } = await import('./support/harness.js');
-        await insertBooking(h.env, { check_in: plus(60), check_out: plus(62) });
+        await insertBooking(h.env, { check_in: plus(90), check_out: plus(92) });
         const dates = await s.run('dbkFetchDirectBlocks(4)');
-        assert.deepEqual(Array.from(dates), [plus(60), plus(61)]);
+        assert.deepEqual(Array.from(dates), [plus(90), plus(91)]);
         assert.deepEqual(Array.from(await makeSandbox({}).run('dbkFetchDirectBlocks(4)')), []);
     });
 });

@@ -23,7 +23,7 @@
 
     const CARD_UPLIFT = 0.03;
     /** Balance is charged this many days before check-in. Bookings inside it pay in full. */
-    const BALANCE_DAYS_BEFORE_CHECKIN = 46;
+    const BALANCE_DAYS_BEFORE_CHECKIN = 60;
     const DEPOSIT_FRACTION = 0.5;
     const BOOKABLE_HORIZON_MONTHS = 12;
     const MAX_ONLINE_NIGHTS = 30;

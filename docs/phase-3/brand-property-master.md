@@ -232,7 +232,7 @@ Current MS811 amenities in `config.js` are grouped by legacy labels (`General` /
 
 1. Is parking included?
 2. How do I get to the beach from the condo? *(boardwalk, not elevator like TW2111)*
-3. What's the cancellation policy? *(should match TW2111 — 46+/31–45/within 30 days)*
+3. What's the cancellation policy? *(should match TW2111 — full refund 60+ days; non-refundable within 60 days)*
 4. Are beach chairs and an umbrella provided? *(confirm — MS811 provides or not?)*
 5. Are pets allowed? *(confirm)*
 6. What are the check-in and check-out times?

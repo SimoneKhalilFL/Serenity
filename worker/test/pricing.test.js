@@ -135,16 +135,17 @@ describe('pricing: payment schedule', () => {
         assert.equal(s.balanceCents, 50000);
         assert.equal(s.full, false);
     });
-    test('balance due = check-in minus 46 days', () => {
+    test('balance due = check-in minus 60 days', () => {
         const s = pricing.paymentSchedule(100000, '2027-06-01', '2026-12-03');
-        assert.equal(s.balanceDueDate, '2027-04-16');
-        assert.equal(pricing.diffDays(s.balanceDueDate, '2027-06-01'), 46);
+        assert.equal(s.balanceDueDate, '2027-04-02');
+        assert.equal(pricing.diffDays(s.balanceDueDate, '2027-06-01'), 60);
+        assert.equal(pricing.BALANCE_DAYS_BEFORE_CHECKIN, 60);
     });
     test('full payment when today >= due date; deposit the day before', () => {
-        const due = '2027-04-16';
+        const due = '2027-04-02';
         assert.equal(pricing.paymentSchedule(100000, '2027-06-01', due).full, true);
-        assert.equal(pricing.paymentSchedule(100000, '2027-06-01', '2027-04-17').full, true);
-        assert.equal(pricing.paymentSchedule(100000, '2027-06-01', '2027-04-15').full, false);
+        assert.equal(pricing.paymentSchedule(100000, '2027-06-01', '2027-04-03').full, true);
+        assert.equal(pricing.paymentSchedule(100000, '2027-06-01', '2027-04-01').full, false);
         const full = pricing.paymentSchedule(100000, '2027-06-01', due);
         assert.equal(full.payNowCents, 100000);
         assert.equal(full.balanceCents, 0);

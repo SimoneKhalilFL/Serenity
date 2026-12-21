@@ -72,7 +72,7 @@ describe('cron jobs (fake clock)', { skip: SKIP_REASON }, () => {
             const { signedWebhook, sessionCompletedEvent, bookBody, post } = await import('./support/harness.js');
             const r = await worker.fetch(post('/api/book', bookBody()), h.env, h.ctx);
             const { bookingId } = await r.json();
-            h.feeds[FEED_URLS[4][0]] = ics([{ start: plus(61), end: plus(62) }]);
+            h.feeds[FEED_URLS[4][0]] = ics([{ start: plus(91), end: plus(92) }]);
             const row = await getRow(h.env, bookingId);
             h.stripe.length = 0;
             await worker.fetch(signedWebhook(h.env, sessionCompletedEvent(row)), h.env, h.ctx);
@@ -98,7 +98,7 @@ describe('cron jobs (fake clock)', { skip: SKIP_REASON }, () => {
         });
 
         test('daily jobs wait until 9am Central and run once per day', async () => {
-            await insertBooking(h.env, { check_in: day(46), check_out: day(49), balance_due_date: D, balance_cents: 50000, pay_now_cents: 50000, balance_status: 'scheduled' });
+            await insertBooking(h.env, { check_in: day(60), check_out: day(63), balance_due_date: D, balance_cents: 50000, pay_now_cents: 50000, balance_status: 'scheduled' });
             await run(D, 5);
             assert.equal(h.stripe.length, 0, 'before 9am nothing is charged');
             await run(D, 12);
@@ -112,7 +112,7 @@ describe('cron jobs (fake clock)', { skip: SKIP_REASON }, () => {
     describe('f. card balances', () => {
         const balanceBooking = (over = {}) =>
             insertBooking(h.env, {
-                check_in: day(46), check_out: day(49), balance_due_date: D,
+                check_in: day(60), check_out: day(63), balance_due_date: D,
                 total_cents: 100000, pay_now_cents: 50000, balance_cents: 50000, paid_cents: 50000, balance_status: 'scheduled',
                 ...over
             });
@@ -145,11 +145,31 @@ describe('cron jobs (fake clock)', { skip: SKIP_REASON }, () => {
             assert.equal(h.stripeCalls('POST', /^\/payment_intents$/).filter((c) => !c.params.capture_method).length, 1);
         });
 
+        test('booked exactly 61 days out: balance due tomorrow, charged by the next daily run, not today', async () => {
+            const { signedWebhook, sessionCompletedEvent, bookBody, post } = await import('./support/harness.js');
+            const r = await worker.fetch(post('/api/book', bookBody({ checkIn: plus(61), checkOut: plus(64) })), h.env, h.ctx);
+            const { bookingId } = await r.json();
+            let row = await getRow(h.env, bookingId);
+            assert.equal(row.balance_due_date, plus(1));
+            assert.ok(row.balance_cents > 0);
+            await worker.fetch(signedWebhook(h.env, sessionCompletedEvent(row)), h.env, h.ctx);
+            h.stripe.length = 0;
+            const chargeCalls = () => h.stripeCalls('POST', /^\/payment_intents$/).filter((c) => !c.params.capture_method);
+            await run(TODAY);
+            assert.equal(chargeCalls().length, 0, 'not charged on booking day');
+            await run(plus(1));
+            assert.equal(chargeCalls().length, 1, 'charged on the due date');
+            row = await getRow(h.env, bookingId);
+            assert.equal(row.balance_status, 'paid');
+            await run(plus(2));
+            assert.equal(chargeCalls().length, 1, 'never charged twice');
+        });
+
         test('not charged before the due date, and never once check-in has arrived', async () => {
             await balanceBooking({ balance_due_date: day(5) });
             await run(D);
             assert.equal(h.stripeCalls('POST', /^\/payment_intents$/).length, 0);
-            await insertBooking(h.env, { check_in: day(1), check_out: day(4), balance_due_date: day(-45), balance_status: 'scheduled', balance_cents: 50000, pay_now_cents: 50000, total_cents: 100000 });
+            await insertBooking(h.env, { check_in: day(1), check_out: day(4), balance_due_date: day(-59), balance_status: 'scheduled', balance_cents: 50000, pay_now_cents: 50000, total_cents: 100000 });
             await run(day(1));
             assert.equal(h.stripeCalls('POST', /^\/payment_intents$/).filter((c) => !c.params.capture_method).length, 0);
         });

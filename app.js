@@ -1941,7 +1941,7 @@ function renderListingHeroTrustStrip(property, avgRating, reviewCount) {
         chips.push(`<span class="hero-trust-chip">Sleeps up to ${property.maxGuests}</span>`);
     }
     chips.push(`<span class="hero-trust-chip">Simone replies within 2 hours</span>`);
-    chips.push(`<span class="hero-trust-chip">Full refund 46+ days out</span>`);
+    chips.push(`<span class="hero-trust-chip">Full refund 60+ days out</span>`);
     return `<div class="listing-hero-trust-strip" role="list" aria-label="Booking trust signals">${chips.join('')}</div>`;
 }
 

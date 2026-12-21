@@ -324,7 +324,7 @@ Rendered on the property page as a distinct trust panel *(placement: below the A
 
 ## 17. Approved Cancellation Language
 
-- **Direct site (`stayatflorida.com`):** Full refund if cancelled **46 or more days** before check-in. **50% refund** if cancelled **31–45 days** before check-in. **No refund** for cancellations **within 30 days** of check-in. *(Owner-confirmed 2026-07-02.)*
+- **Direct site (`stayatflorida.com`):** Full refund if cancelled **60 or more days** before check-in. **Non-refundable within 60 days** of check-in (no partial-refund tier). *(Owner-confirmed 2026-07-02; simplified by owner 2026-12-21: 50% tier removed.)*
 - **Airbnb:** `Firm cancellation policy` (per Airbnb's policy tier) — see Airbnb listing for exact terms.
 - **VRBO:** `Moderate cancellation policy` — see VRBO listing for exact terms.
 - **Booking.com:** Locked 2026-08-26 (evening) on hotel `14107357`. **Non-Refundable Deal** (`54607442`) is the PriceLabs parent (child `14107357___1410735701`, occupancy **8**; PriceLabs min/base/max stay **$125 / $300 / $750** — do not copy Westlight’s $250/$300/$750). **Standard -30 days** (`54499322`) is **10% more expensive than Non-Refundable Deal**. **Weekly rate** (`64804406`) is 8% cheaper than Standard. **Monthly rate** (`68676878`) is **20% cheaper than Non-Refundable Deal**. Booking.com applies Monthly independently of the PriceLabs floor, so a $225 NR night yields Monthly **$180**. Do not independently map Standard from PriceLabs — that flattens the 10% premium. Direct-site base stays **$225**. Early booker / 31-day bookable window on Non-Refundable Deal left as-is.
@@ -332,7 +332,7 @@ Rendered on the property page as a distinct trust panel *(placement: below the A
 
 Approved short-form wording (for chips, badges, and CTA-adjacent trust strips):
 
-> Full refund 46+ days out · 50% refund 31–45 days · Non-refundable within 30 days
+> Full refund 60+ days out · Non-refundable within 60 days
 
 Never claim "free cancellation any time." Never publish a policy that contradicts this section — regenerate all platform files whenever this policy changes.
 
@@ -453,7 +453,7 @@ The single source of truth for the FAQ block on the property page. Rendered as a
 |---|---|---|
 | 1 | Is parking included? | Yes — up to two on-site parking passes are included with the Resort Registration Fee, plus wristbands for all occupants over age 12. Registration details are in the pre-arrival email. |
 | 2 | How do I get to the beach from the condo? | Direct beach access from the resort — elevator down, cross the resort deck, and you're on the sand. |
-| 3 | What's the cancellation policy? | Full refund if you cancel 46 or more days before check-in. 50% refund for cancellations 31–45 days out. Non-refundable within 30 days of check-in. |
+| 3 | What's the cancellation policy? | Full refund if you cancel 60 or more days before check-in. Non-refundable within 60 days of check-in. |
 | 4 | Are beach chairs and an umbrella provided? | Complimentary beach chairs and umbrella are available in the condo for you to use throughout your stay. If you'd prefer a full setup on the sand, beach chair and umbrella rental is also available for purchase directly on the beach from local vendors. |
 | 5 | Are pets allowed? | No pets. |
 | 6 | What are the check-in and check-out times? | Check-in from 4:00 PM. Check-out by 10:00 AM. Precise arrival instructions and the lockbox code are emailed the morning of check-in. |
@@ -553,6 +553,7 @@ Rolled-back Phase 2 Batch 2 pseudonyms (do not reintroduce without a new owner s
 
 | Date | Section | Change | Author |
 |---|---|---|---|
+| 2026-12-21 | §17 Cancellation | Owner set direct-site cancellation to: full refund 60+ days; non-refundable within 60 days; 50% tier removed (was 46+ / 31–45 / within 30). Propagated to `config.js` `SITE_CONTACT.cancellationNote` + FAQ, `app.js` hero chip, worker tests, generated listing pages/schema, WEBSITE.md (both properties), MS811 MASTER §17, Phase 3 docs. Balance auto-charge stays **46 days** before check-in (separate rule). Airbnb / VRBO / Booking retain platform-native tiers. | Cursor |
 | 2026-12-14 | §21 Mar–Aug market fix | Owner: fix both condos vs Neighborhood. TW2111 Airbnb `1102297481087079379` DSOs lift **174** nights (Mar–Aug 2027) up to market **p50** (May–Jul largest: ~$297–$425 → ~$442–$641). Copy-to-children. Site `pricing-4.json` patched; PriceLabs Sync Now recommended. MS811 April trim done separately. | Revenue Manager + Cursor |
 | 2026-12-14 | §21 July eased | Owner: July too high after p50 lift. TW2111 July 2027 DSOs cut to **~78% of p50** (avg **$636 → $500**; Jul 2–5 ~82%). Still above pre-fix ~$409. Copy-to-children. | Revenue Manager + Cursor |
 | 2026-12-14 | §21 June eased | Same treatment as July: TW2111 June 2027 DSOs to **~78% of p50** (avg **$641 → $500**). Copy-to-children. | Revenue Manager + Cursor |
