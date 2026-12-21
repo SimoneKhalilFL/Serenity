@@ -893,7 +893,7 @@ Whether you're planning a family beach vacation, a relaxing couples' getaway, or
         bedrooms: 2,
         bathrooms: 2,
         baseNightlyRate: 300,
-        cleaningFee: 250,
+        cleaningFee: 0, // TEMP test: revert to 250
         // Flat extended-stay uplift added to the lodging total when a booking meets or
         // exceeds `thresholdNights`. Baked into the price calculator's "Nightly Rate" row
         // (no separate line item) per owner directive 2026-07-06 (afternoon pass). Same
