@@ -1,5 +1,5 @@
-import { checkInTime, checkOutTime, guestTitle, paymentHandles, cancellationText } from './properties.js';
-import { escapeHtml as h, fmtDateLong, fmtMoney, safeJsonParse, pricing, todayCentral } from './util.js';
+import { checkInTime, checkOutTime, guestTitle, paymentHandles, cancellationText, cancellationFeeText } from './properties.js';
+import { escapeHtml as h, fmtDateLong, fmtDateRange, fmtMoney, safeJsonParse, pricing, todayCentral } from './util.js';
 import * as L from './message-layout.js';
 
 const BRAND = 'StayAtFlorida';
@@ -103,15 +103,22 @@ function stayRows(property, booking) {
 // ------------------------------ guest emails ------------------------------
 
 export function guestConfirmation(property, booking) {
+    // Only card payments carry a Stripe fee; a Zelle / Venmo / Cash App refund has nothing to deduct.
+    const feeNote = booking.payment_method === 'card' ? cancellationFeeText() : '';
     const pairs = [...stayRows(property, booking), ...priceRows(booking), ...paymentSummaryRows(booking)];
     const html = layout(
         `You're booked at ${guestTitle(property)}`,
         p(`Hi ${h(booking.guest_name.split(' ')[0])}, your direct booking is confirmed. Your signed rental agreement is attached.`) +
             rows(pairs) +
             p(`<strong>Cancellation policy:</strong> ${h(cancellationText())}`) +
+            (feeNote ? p(`<strong>Refunds and the card fee:</strong> ${h(feeNote)}`) : '') +
             p('About a week before check-in we will send a reminder, and Simone will send arrival instructions and access details before you arrive. Reply to this email or call/text any time.')
     );
-    return { subject: `Booking confirmed: ${guestTitle(property)}, ${fmtDateLong(booking.check_in)}`, html, text: textOf(pairs, 'Your booking is confirmed. Rental agreement attached.') };
+    return {
+        subject: `Booking confirmed: ${guestTitle(property)}, ${fmtDateLong(booking.check_in)}`,
+        html,
+        text: textOf(pairs, `Your booking is confirmed. Rental agreement attached.\n\nCancellation policy: ${cancellationText()}${feeNote ? `\n${feeNote}` : ''}`)
+    };
 }
 
 export function guestTransferInstructions(property, booking) {
@@ -208,19 +215,42 @@ export function guestBalanceCancelled(property, booking) {
     const html = layout(
         'Your reservation was cancelled',
         p(`Hi ${h(booking.guest_name.split(' ')[0])}, the balance for your stay at ${h(guestTitle(property))} (${fmtDateLong(booking.check_in)} to ${fmtDateLong(booking.check_out)}) was not received, so the reservation has been released.`) +
-            p(`Simone will contact you about any refund under the cancellation policy. You can also call/text ${PHONE}.`)
+            p(`Simone will contact you about any refund under the cancellation policy. You can also call/text ${PHONE}.`) +
+            (booking.payment_method === 'card' && cancellationFeeText() ? p(h(cancellationFeeText())) : '')
     );
     return { subject: `Reservation cancelled (${booking.id})`, html, text: 'Reservation released because the balance was not received.' };
 }
 
-/** Owner cancelled the booking. `refundCents` is what was just refunded to the card (0 if none). */
-export function guestCancelledByOwner(property, booking, refundCents) {
-    const name = h(booking.guest_name.split(' ')[0]);
+/**
+ * Cancelled by the owner. `refundCents` is what was just refunded to the card (0 if none).
+ * `opts.feeCents` > 0 means Stripe's processing fee was deducted ("refund minus fee"): the email then shows paid, fee kept and refunded.
+ * With no fee (full refund, e.g. the cancellation was on the host's side) the wording is unchanged.
+ */
+export function guestCancelledByOwner(property, booking, refundCents, opts) {
+    const name = h(String(booking.guest_name || '').trim().split(/\s+/)[0] || 'there');
+    const feeCents = Math.max(0, Number(opts && opts.feeCents) || 0);
+    const isCard = booking.payment_method === 'card';
+    const feeNote = isCard ? cancellationFeeText() : '';
     let moneyLine = '';
-    if (refundCents > 0) {
+    let feeText = '';
+    if (refundCents > 0 && feeCents > 0) {
+        const paid = refundCents + feeCents;
+        feeText = ` Amount paid ${fmtMoney(paid)}, card processing fee kept by Stripe ${fmtMoney(feeCents)}, refunded ${fmtMoney(refundCents)}.`;
+        moneyLine =
+            p(`A refund of <strong>${fmtMoney(refundCents)}</strong> was issued to the card you paid with. Banks usually show it within 5 to 10 business days.`) +
+            rows([
+                ['Amount paid', fmtMoney(paid)],
+                ['Card processing fee (kept by Stripe)', `- ${fmtMoney(feeCents)}`],
+                ['Refunded to your card', fmtMoney(refundCents), true]
+            ]) +
+            p('Stripe keeps the card processing fee it charged us when a payment is refunded, so that fee is deducted from your refund.');
+    } else if (refundCents > 0) {
         moneyLine = p(`A refund of <strong>${fmtMoney(refundCents)}</strong> was issued to the card you paid with. Banks usually show it within 5 to 10 business days.`);
     } else if (booking.paid_cents > 0) {
-        moneyLine = p(`Simone will be in touch about any refund of the ${fmtMoney(booking.paid_cents)} you paid, under the cancellation policy.`);
+        moneyLine =
+            p(`Simone will be in touch about any refund of the ${fmtMoney(booking.paid_cents)} you paid, under the cancellation policy.`) +
+            (feeNote ? p(h(feeNote)) : '');
+        if (feeNote) feeText = ` ${feeNote}`;
     }
     const pairs = stayRows(property, booking);
     const html = layout(
@@ -230,7 +260,7 @@ export function guestCancelledByOwner(property, booking, refundCents) {
             rows(pairs) +
             p(`Questions? Reply to this email or call/text Simone at ${PHONE}.`)
     );
-    const lead = `Your reservation was cancelled.${refundCents > 0 ? ` A refund of ${fmtMoney(refundCents)} was issued to your card.` : ''}`;
+    const lead = `Your reservation was cancelled.${refundCents > 0 ? ` A refund of ${fmtMoney(refundCents)} was issued to your card.` : ''}${feeText}`;
     return { subject: `Reservation cancelled (${booking.id})`, html, text: textOf(pairs, lead) };
 }
 
@@ -464,18 +494,56 @@ export function guestThankYou(property, booking, reviewUrl) {
 
 // ------------------------------ owner emails ------------------------------
 
+/** One plain line (no newlines or control characters), for subjects. */
+function oneLine(value) {
+    return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** Guest name for owner emails; a booking row without a usable name still gets a clear label. */
+export function ownerGuestName(booking) {
+    return oneLine(booking && booking.guest_name) || 'Guest (name missing)';
+}
+
+/**
+ * Owner email heading: "<label>: <guest> - <condo>, <dates> (<n> nights)".
+ * Example: "New booking: Simone Khalil - Westlight, Sep 9-12, 2027 (3 nights)". Plain text; layout() escapes it for HTML.
+ */
+export function ownerHeadline(label, property, booking) {
+    const nights = Number(booking.nights) > 0 ? ` (${Number(booking.nights)} night${Number(booking.nights) === 1 ? '' : 's'})` : '';
+    return `${label}: ${ownerGuestName(booking)} - ${oneLine(property && property.title)}, ${fmtDateRange(booking.check_in, booking.check_out)}${nights}`;
+}
+
+/** Owner email subject: the heading plus the booking id, e.g. "... (3 nights) [SAF-S5HJBT]". */
+export function ownerSubject(label, property, booking) {
+    return `${ownerHeadline(label, property, booking)} [${oneLine(booking.id)}]`;
+}
+
+/** Table every owner booking email starts with: booking id, guest name, phone, email, number of guests, condo and dates. */
 function ownerStayRows(property, booking) {
     return [
         ['Booking', `<strong>${h(booking.id)}</strong> (${booking.payment_method === 'card' ? 'CARD' : 'ZELLE / VENMO / CASH APP'})`],
+        ['Guest name', `<strong>${h(ownerGuestName(booking))}</strong>`],
+        ['Phone', h(booking.guest_phone || '(none given)')],
+        ['Email', h(booking.guest_email || '(none given)')],
+        ['Guests', h(String(booking.guests == null ? '?' : booking.guests))],
         ['Condo', h(property.title)],
         ['Check-in', fmtDateLong(booking.check_in)],
         ['Check-out', fmtDateLong(booking.check_out)],
-        ['Nights', String(booking.nights)],
-        ['Guests', String(booking.guests)],
-        ['Guest', h(booking.guest_name)],
-        ['Phone', h(booking.guest_phone)],
-        ['Email', h(booking.guest_email)]
+        ['Nights', String(booking.nights)]
     ];
+}
+
+/**
+ * Any owner email about one booking (alerts, reminders, cancellations, disputes). Subject and heading carry the guest name,
+ * condo and dates; the table repeats the guest's contact details. `intro` and the values of `pairs` are plain text and are
+ * HTML-escaped here.
+ */
+export function ownerBookingAlert(label, property, booking, intro, pairs, adminUrl) {
+    const extra = (pairs || []).filter(Boolean).map(([k, v, strong]) => [k, h(v), strong]);
+    const all = [...ownerStayRows(property, booking), ...extra];
+    const heading = ownerHeadline(label, property, booking);
+    const html = layout(heading, p(h(intro)) + rows(all) + (adminUrl ? button('Open booking', adminUrl) : ''), 'Sent to the owner only.');
+    return { subject: ownerSubject(label, property, booking), html, text: textOf(all, `${heading}\n${intro}`) };
 }
 
 function agreementRow(booking) {
@@ -495,15 +563,16 @@ export function ownerNewBooking(property, booking, adminUrl, stripeUrl) {
         ...agreementRow(booking),
         stripeUrl ? ['Stripe payment', `<a href="${h(stripeUrl)}">Open in Stripe</a>`] : null
     ];
+    const heading = ownerHeadline('New booking', property, booking);
     const html = layout(
-        `New booking: ${property.title}, ${fmtDateLong(booking.check_in)}`,
+        heading,
         p('A guest booked and paid by card. The dates are blocked on your direct calendar feed.') +
             rows(pairs) +
             button('Open booking', adminUrl),
         'Sent to the owner only.'
     );
     void price;
-    return { subject: `NEW BOOKING ${booking.id}: ${property.title} ${booking.check_in} to ${booking.check_out}`, html, text: textOf(pairs, `New booking ${booking.id}`) };
+    return { subject: ownerSubject('New booking', property, booking), html, text: textOf(pairs, `${heading}\nBooking ${booking.id}`) };
 }
 
 export function ownerTransferRequest(property, booking, adminUrl) {
@@ -517,14 +586,15 @@ export function ownerTransferRequest(property, booking, adminUrl) {
             : null,
         ...agreementRow(booking)
     ];
+    const heading = ownerHeadline('Transfer request', property, booking);
     const html = layout(
-        `Transfer request: ${property.title}, ${fmtDateLong(booking.check_in)}`,
+        heading,
         p('A guest asked to pay by Zelle, Venmo or Cash App. <strong>Nothing is blocked yet.</strong> When the money arrives, open the booking and click "Mark as paid". That re-checks the dates, blocks them and confirms the guest.') +
             rows(pairs) +
             button('Open booking / mark as paid', adminUrl),
         'Sent to the owner only.'
     );
-    return { subject: `TRANSFER REQUEST ${booking.id}: ${property.title} ${booking.check_in} to ${booking.check_out}`, html, text: textOf(pairs, `Transfer request ${booking.id}. Open to mark paid: ${adminUrl}`) };
+    return { subject: ownerSubject('Transfer request', property, booking), html, text: textOf(pairs, `${heading}\nOpen to mark paid: ${adminUrl}`) };
 }
 
 export function ownerAlert(subject, intro, pairs, adminUrl) {
@@ -533,17 +603,90 @@ export function ownerAlert(subject, intro, pairs, adminUrl) {
 }
 
 export function ownerConflict(property, booking, nights, adminUrl) {
-    return ownerAlert(
-        `CHECK DATES: possible double-booking ${booking.id}`,
+    return ownerBookingAlert(
+        'CHECK DATES: possible double-booking',
+        property,
+        booking,
         `A calendar block appeared on Airbnb, VRBO or Booking.com during a direct booking's dates. Nothing was cancelled or refunded automatically. Please open the channels, confirm what happened, and decide. (This can also be our own block echoed back by a channel.)`,
+        [['Overlapping blocked nights', nights.join(', ')]],
+        adminUrl
+    );
+}
+
+// Short "what just happened" notes to the owner. Same subject/heading pattern as the other owner alerts.
+
+/** Owner clicked "Mark as paid" on a transfer booking. `guestEmailed`: did the confirmation email go out. */
+export function ownerTransferPaid(property, booking, guestEmailed, adminUrl) {
+    const hasDeposit = booking.security_deposit_cents > 0;
+    return ownerBookingAlert(
+        'Transfer marked paid',
+        property,
+        booking,
+        'You marked this transfer as paid. The dates are now blocked on your direct calendar feed.',
         [
-            ['Direct booking', `${h(booking.id)}, ${h(booking.guest_name)}`],
-            ['Condo', h(property.title)],
-            ['Direct dates', `${fmtDateLong(booking.check_in)} to ${fmtDateLong(booking.check_out)}`],
-            ['Overlapping blocked nights', h(nights.join(', '))]
+            ['Amount received', fmtMoney(booking.paid_cents), true],
+            booking.balance_cents > 0 ? ['Balance still due', `${fmtMoney(booking.balance_cents)} on ${fmtDateLong(booking.balance_due_date)}`] : null,
+            [
+                'Guest was emailed',
+                guestEmailed
+                    ? `Booking confirmation with the signed agreement attached${hasDeposit ? ' and the refundable deposit instructions' : ''}`
+                    : 'NOT SENT (the email failed). Open the booking and click "Resend guest confirmation"'
+            ]
         ],
         adminUrl
     );
+}
+
+/**
+ * Booking cancelled from the admin page. info: { refundCents, feeCents, guestEmailed: true | false | null (null = you chose not to email) }.
+ * (A balance auto-cancel has its own alert, "CANCELLED (balance not paid)".)
+ */
+export function ownerCancelled(property, booking, info, adminUrl) {
+    const refund = Number(info && info.refundCents) || 0;
+    const fee = Number(info && info.feeCents) || 0;
+    const emailed = info ? info.guestEmailed : null;
+    return ownerBookingAlert(
+        'Cancelled',
+        property,
+        booking,
+        'You cancelled this booking. The dates are released on your direct calendar feed. Unblock them on Airbnb, VRBO and Booking.com if you blocked them there.',
+        [
+            ['Cancelled by', 'You, from the booking admin page'],
+            ['Paid by the guest', fmtMoney(booking.paid_cents || 0)],
+            ['Refund', refund > 0 ? `${fmtMoney(refund)} to the guest's card` : booking.payment_method === 'transfer' && booking.paid_cents > 0 ? 'None here (transfer: send it back yourself)' : 'None issued'],
+            fee > 0 ? ['Stripe fee kept', fmtMoney(fee)] : null,
+            ['Guest was emailed', emailed === true ? 'Yes, cancellation notice' : emailed === false ? 'NOT SENT (the email failed)' : 'No (you chose not to)'],
+            booking.deposit_hold_status === 'held' ? ['Damage deposit hold', 'Released'] : null
+        ],
+        adminUrl
+    );
+}
+
+/** Damage deposit charged (partly or fully) against the hold. */
+export function ownerDepositCharged(property, booking, amountCents, reason, guestEmailed, adminUrl) {
+    const left = Math.max(0, (booking.security_deposit_cents || 0) - amountCents);
+    return ownerBookingAlert(
+        'Deposit charged',
+        property,
+        booking,
+        `You charged ${fmtMoney(amountCents)} of the ${fmtMoney(booking.security_deposit_cents || 0)} damage deposit.`,
+        [
+            ['Reason', reason],
+            ['Rest of the hold', left > 0 ? `${fmtMoney(left)} released` : 'Nothing left to release'],
+            ['Guest was emailed', guestEmailed ? 'Yes, with the reason' : 'NOT SENT (the email failed)']
+        ],
+        adminUrl
+    );
+}
+
+/** Damage deposit hold placed on the guest card (cron) or released (cron after check-out, or by you). */
+export function ownerDepositHold(property, booking, kind, adminUrl) {
+    const amount = fmtMoney(booking.security_deposit_cents || 0);
+    if (kind === 'placed') {
+        return ownerBookingAlert('Damage hold placed', property, booking, `A ${amount} damage deposit hold was placed on the guest's card. The guest was emailed.`, [], adminUrl);
+    }
+    const by = kind === 'released_manual' ? 'You released it from the booking page. The guest was not emailed.' : 'Released automatically after check-out. The guest was emailed.';
+    return ownerBookingAlert('Damage hold released', property, booking, `The ${amount} damage deposit hold was released. ${by}`, [], adminUrl);
 }
 
 export function ownerTaxReport(monthLabel, lines, totals) {

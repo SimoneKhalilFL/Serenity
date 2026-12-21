@@ -75,6 +75,22 @@ export function fmtDateLong(ymd) {
     return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/**
+ * Compact stay range for subjects and headings: "Sep 9-12, 2027", "Sep 29 - Oct 2, 2027",
+ * "Dec 30, 2027 - Jan 2, 2028". Falls back to the single date when check-out is missing or not after check-in.
+ */
+export function fmtDateRange(checkIn, checkOut) {
+    const a = String(checkIn || '').split('-').map(Number);
+    const b = String(checkOut || '').split('-').map(Number);
+    if (a.length !== 3 || a.some((n) => !Number.isFinite(n) || n < 1)) return String(checkIn || '');
+    const first = `${MONTHS_SHORT[a[1] - 1]} ${a[2]}, ${a[0]}`;
+    if (b.length !== 3 || b.some((n) => !Number.isFinite(n) || n < 1) || String(checkOut) <= String(checkIn)) return first;
+    if (a[0] !== b[0]) return `${first} - ${MONTHS_SHORT[b[1] - 1]} ${b[2]}, ${b[0]}`;
+    if (a[1] !== b[1]) return `${MONTHS_SHORT[a[1] - 1]} ${a[2]} - ${MONTHS_SHORT[b[1] - 1]} ${b[2]}, ${a[0]}`;
+    return `${MONTHS_SHORT[a[1] - 1]} ${a[2]}-${b[2]}, ${a[0]}`;
+}
+
 export function jsonResponse(data, status = 200, headers = {}) {
     return new Response(JSON.stringify(data), {
         status,

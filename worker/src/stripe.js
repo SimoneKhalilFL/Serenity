@@ -101,6 +101,23 @@ export function getPaymentIntent(env, id) {
     return stripeRequest(env, 'GET', `/payment_intents/${id}`, {});
 }
 
+/**
+ * The Stripe processing fee actually charged on a payment: PaymentIntent -> latest_charge -> balance_transaction.fee.
+ * Returns { ok: true, feeCents } or { ok: false, message } (never throws). Stripe keeps this fee when the payment is refunded.
+ */
+export async function getPaymentIntentFee(env, id) {
+    const res = await stripeRequest(env, 'GET', `/payment_intents/${id}`, { expand: ['latest_charge.balance_transaction'] });
+    if (!res.ok) {
+        return { ok: false, message: (res.data && res.data.error && res.data.error.message) || `HTTP ${res.status}` };
+    }
+    const charge = res.data && res.data.latest_charge;
+    const tx = charge && typeof charge === 'object' ? charge.balance_transaction : null;
+    if (!tx || typeof tx !== 'object' || !Number.isInteger(tx.fee) || tx.fee < 0) {
+        return { ok: false, message: 'Stripe has not reported the processing fee for this payment yet' };
+    }
+    return { ok: true, feeCents: tx.fee };
+}
+
 /** Charge the saved card with no guest present (balance). */
 export function chargeSavedCard(env, input) {
     const { bookingId, amountCents, customerId, paymentMethodId, description, attempt } = input;

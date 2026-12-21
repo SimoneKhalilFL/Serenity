@@ -13,7 +13,7 @@ describe('test emails (units)', () => {
     test('catalog covers every guest email once, delay is 700 ms, banner and prefix are applied', () => {
         assert.equal(TEST_SEND_DELAY_MS, 700);
         assert.equal(new Set(TEST_EMAILS.map((e) => e.id)).size, TEST_EMAILS.length);
-        assert.equal(TEST_EMAILS.length, 22);
+        assert.equal(TEST_EMAILS.length, 31);
         const b = sampleBooking(4);
         assert.equal(b.guest_name, 'Sample Guest');
         assert.equal(b.check_in, '2027-06-01');
@@ -75,15 +75,15 @@ describe('test emails (in-memory D1, fake R2/Resend)', { skip: SKIP_REASON }, ()
         assert.match(page, /name="section" value="test_emails"><input type="hidden" name="nonce" value="[0-9a-f-]{36}"/);
     });
 
-    test('sends all 22 samples ONLY to the owner, [TEST] subjects, banner, attachments, real texts; nothing persisted', async () => {
+    test('sends all 31 samples ONLY to the owner, [TEST] subjects, banner, attachments, real texts; nothing persisted', async () => {
         await seed();
         h.emails.length = 0;
         const res = await call(testSend({ to: 'evil@example.com', guest_email: 'evil@example.com', OWNER_EMAIL: 'evil@example.com' }));
         assert.equal(res.status, 200);
         const html = await res.text();
-        assert.ok(html.includes('22 of 22 sent'));
+        assert.ok(html.includes('31 of 31 sent'));
 
-        assert.equal(h.emails.length, 22);
+        assert.equal(h.emails.length, 31);
         for (const e of h.emails) {
             assert.deepEqual(e.to, [OWNER]);
             assert.equal(e.reply_to, OWNER);
@@ -111,7 +111,7 @@ describe('test emails (in-memory D1, fake R2/Resend)', { skip: SKIP_REASON }, ()
 
         // the generic ones
         for (const re of [/Receipt: balance paid/, /Action needed: balance/, /Balance due for your stay/, /Refund issued/, /Deposit hold placed/, /Deposit hold released/, /Damage deposit charge/, /One week to go/]) one(re);
-        assert.equal(h.emails.filter((e) => /Reservation cancelled/.test(e.subject)).length, 3, 'balance-cancelled + owner-cancelled with and without refund');
+        assert.equal(h.emails.filter((e) => /Reservation cancelled/.test(e.subject)).length, 4, 'balance-cancelled + owner-cancelled with, without and minus-fee refund');
         const failed = one(/Action needed: balance/);
         assert.ok(failed.html.includes('example.invalid') && failed.text.includes('example.invalid'));
         assert.ok(h.emails.some((e) => /Reservation cancelled/.test(e.subject) && e.html.includes('A refund of')));
@@ -177,24 +177,24 @@ describe('test emails (in-memory D1, fake R2/Resend)', { skip: SKIP_REASON }, ()
         const req = () => testSend({ nonce: 'nonce-double-0001' });
         const [a, b] = await Promise.all([call(req()), call(req())]);
         const texts = [await a.text(), await b.text()];
-        assert.equal(texts.filter((t) => t.includes('22 of 22 sent')).length, 1);
+        assert.equal(texts.filter((t) => t.includes('31 of 31 sent')).length, 1);
         assert.equal(texts.filter((t) => t.includes('already sent')).length, 1);
-        assert.equal(h.emails.length, 22);
+        assert.equal(h.emails.length, 31);
         assert.ok((await (await call(req())).text()).includes('already sent'));
-        assert.equal(h.emails.length, 22);
+        assert.equal(h.emails.length, 31);
         await call(testSend({ nonce: 'nonce-double-0002' }));
-        assert.equal(h.emails.length, 44);
+        assert.equal(h.emails.length, 62);
         assert.ok((await (await call(testSend({ nonce: 'x' }))).text()).includes('Reload the page'));
-        assert.equal(h.emails.length, 44);
+        assert.equal(h.emails.length, 62);
     });
 
     test('failures are listed with a retry form that resends only the failed ones, still to the owner only', async () => {
         h.resendFails = true;
         const page = await (await call(testSend())).text();
-        assert.ok(page.includes('0 of 22 sent') && page.includes('22 failed') && page.includes('FAILED'));
+        assert.ok(page.includes('0 of 31 sent') && page.includes('31 failed') && page.includes('FAILED'));
         const m = /name="only" value="([^"]+)"/.exec(page);
         assert.ok(m, 'retry form present');
-        assert.equal(m[1].split(',').length, 22);
+        assert.equal(m[1].split(',').length, 31);
         h.resendFails = false;
         h.emails.length = 0;
         const retried = await (await call(testSend({ only: 'checkin-4,thanks-5,not-a-real-id', nonce: 'nonce-retry-0001' }))).text();

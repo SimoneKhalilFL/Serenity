@@ -7,4 +7,6 @@ import './cron.test.js';
 import './guest-extras.test.js';
 import './test-emails.test.js';
 import './lively-emails.test.js';
+import './owner-fee.test.js';
+import './owner-events.test.js';
 import './client.test.js';

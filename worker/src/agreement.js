@@ -1,6 +1,6 @@
 import rentalAgreement from '../../shared/rental-agreement.js';
 import { buildTextPdf } from './pdf.js';
-import { checkInTime, checkOutTime, cancellationText, guestTitle } from './properties.js';
+import { checkInTime, checkOutTime, cancellationText, cancellationFeeText, guestTitle } from './properties.js';
 import { fmtDateLong, fmtMoney, safeJsonParse } from './util.js';
 
 /** Comes from the shared terms file, so the version always matches the wording the guest read. */
@@ -16,6 +16,7 @@ export function agreementTerms(property, booking) {
         formatMoney: fmtMoney,
         depositCents: booking.security_deposit_cents,
         cancellationNote: cancellationText(),
+        cancellationFeeNote: cancellationFeeText() || undefined,
         paymentMethod: booking.payment_method === 'card' ? 'card' : 'transfer'
     });
 }

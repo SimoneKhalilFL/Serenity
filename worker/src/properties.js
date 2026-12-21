@@ -38,6 +38,11 @@ export function cancellationText() {
     return siteConfig.SITE_CONTACT.cancellationNote;
 }
 
+/** Card refunds: Stripe keeps its processing fee, so it is deducted from the refund. Shown to guests before they pay and in card emails. */
+export function cancellationFeeText() {
+    return siteConfig.SITE_CONTACT.cancellationFeeNote || '';
+}
+
 export function paymentHandles() {
     return siteConfig.PAYMENT_HANDLES;
 }

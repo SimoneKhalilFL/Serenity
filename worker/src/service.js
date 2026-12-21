@@ -13,7 +13,7 @@ import {
 } from './availability.js';
 import { getProperty } from './properties.js';
 import { ensureAgreementPdf, AGREEMENT_VERSION } from './agreement.js';
-import { createCheckoutSession, getPaymentIntent, cancelPaymentIntent, createRefund } from './stripe.js';
+import { createCheckoutSession, getPaymentIntent, getPaymentIntentFee, cancelPaymentIntent, createRefund } from './stripe.js';
 import { sendEmail } from './email.js';
 import { adminLink } from './links.js';
 import * as T from './templates.js';
@@ -228,6 +228,7 @@ export async function sendConfirmationEmails(env, request, booking) {
         results.push(await sendEmail(env, { to: env.OWNER_EMAIL, replyTo: booking.guest_email, ...ownerMail, attachments }));
     }
     await logEvent(env, booking.id, 'confirmation_emails', results.map((r) => (r.ok ? 'ok' : r.skipped ? 'skipped' : 'failed')).join(','));
+    return { guestOk: !!(results[0] && results[0].ok) };
 }
 
 /** Stripe: checkout.session.completed for the deposit (or full) payment. */
@@ -270,7 +271,14 @@ export async function onDepositPaid(env, request, session) {
     const fresh = await getBooking(env, booking.id);
 
     if (session.amount_total !== booking.pay_now_cents) {
-        const mail = T.ownerAlert(`CHECK AMOUNT ${booking.id}`, `Stripe charged ${pricing.formatMoney(session.amount_total || 0)} but the booking expected ${pricing.formatMoney(booking.pay_now_cents)}.`, [], await adminLink(env, request, booking.id));
+        const mail = T.ownerBookingAlert(
+            'CHECK AMOUNT',
+            getProperty(booking.property_id),
+            fresh,
+            `Stripe charged ${pricing.formatMoney(session.amount_total || 0)} but the booking expected ${pricing.formatMoney(booking.pay_now_cents)}.`,
+            [],
+            await adminLink(env, request, booking.id)
+        );
         await sendEmail(env, { to: env.OWNER_EMAIL, ...mail });
     }
 
@@ -318,9 +326,7 @@ export async function onBalancePaid(env, request, session) {
 export async function notifyBalancePaid(env, booking) {
     const property = getProperty(booking.property_id);
     const g = T.guestBalancePaid(property, booking);
-    const o = T.ownerAlert(`Balance paid ${booking.id}`, `${booking.guest_name} paid the ${pricing.formatMoney(booking.balance_cents)} balance for ${property.title}.`, [
-        ['Dates', `${booking.check_in} to ${booking.check_out}`]
-    ]);
+    const o = T.ownerBookingAlert('Balance paid', property, booking, `The ${pricing.formatMoney(booking.balance_cents)} balance was paid.`, [['Total paid', pricing.formatMoney(booking.paid_cents)]]);
     await Promise.all([
         sendEmail(env, { to: booking.guest_email, replyTo: env.OWNER_EMAIL, ...g }),
         sendEmail(env, { to: env.OWNER_EMAIL, ...o })
@@ -371,7 +377,9 @@ export async function confirmTransferPaid(env, request, booking) {
     }
     await logEvent(env, booking.id, 'transfer_marked_paid', {});
     const fresh = await getBooking(env, booking.id);
-    await sendConfirmationEmails(env, request, fresh);
+    const sent = await sendConfirmationEmails(env, request, fresh);
+    // Only the call that actually flipped the row gets here (the UPDATE above is atomic), so this goes out once.
+    await sendEmail(env, { to: env.OWNER_EMAIL, ...T.ownerTransferPaid(getProperty(fresh.property_id), fresh, !!(sent && sent.guestOk), await adminLink(env, request, fresh.id)) });
     return { ok: true, message: 'Marked paid. Dates are blocked and the guest was emailed their confirmation.' };
 }
 
@@ -394,6 +402,95 @@ export function refundCapacity(booking) {
         { pi: booking.stripe_payment_intent_id, cap: firstCap - fromFirst }
     ].filter((x) => x.pi && x.cap > 0);
     return { total: parts.reduce((s, x) => s + x.cap, 0), parts };
+}
+
+/**
+ * "Refund minus Stripe fee": per payment (balance payment first, then the first payment) the refund is what is still
+ * refundable on that payment minus the processing fee Stripe actually charged on it (read from Stripe, never guessed).
+ * Stripe keeps its fee when a payment is refunded, so the fee comes out of the guest's refund.
+ * Returns { ok, paidCents, feeCents, refundCents, parts: [{ pi, cap, fee, feeKept, refund }] } or { ok: false, message }.
+ */
+export async function planNetRefund(env, booking) {
+    const cap = refundCapacity(booking);
+    if (cap.total <= 0) return { ok: false, message: 'There is nothing left to refund through Stripe.' };
+    const parts = [];
+    for (const part of cap.parts) {
+        const f = await getPaymentIntentFee(env, part.pi);
+        if (!f.ok) {
+            return { ok: false, message: `Could not read the Stripe fee (${f.message}). Choose "Full refund" or try again in a minute.` };
+        }
+        const feeKept = Math.min(f.feeCents, part.cap);
+        parts.push({ pi: part.pi, cap: part.cap, fee: f.feeCents, feeKept, refund: part.cap - feeKept });
+    }
+    const sum = (k) => parts.reduce((s, x) => s + x[k], 0);
+    return { ok: true, paidCents: sum('cap'), feeCents: sum('feeKept'), refundCents: sum('refund'), parts };
+}
+
+/** "Paid $30.57 minus Stripe fee $1.19" wording used on the admin screen and in the result message. */
+export function netRefundWords(paidCents, feeCents) {
+    return `paid ${pricing.formatMoney(paidCents)} minus Stripe fee ${pricing.formatMoney(feeCents)}`;
+}
+
+/** Refund each part in order; stops at the first Stripe error. Returns what was refunded. */
+async function refundParts(env, booking, safeNonce, takes) {
+    let done = 0;
+    let paidDone = 0;
+    let feeDone = 0;
+    let error = '';
+    for (const t of takes) {
+        if (t.refund <= 0) continue;
+        const res = await createRefund(env, { bookingId: booking.id, paymentIntentId: t.pi, amountCents: t.refund, idempotencyKey: `refund-${booking.id}-${safeNonce}-${t.pi}` });
+        if (!res.ok) {
+            error = (res.data && res.data.error && res.data.error.message) || `HTTP ${res.status}`;
+            break;
+        }
+        done += t.refund;
+        paidDone += t.cap || t.refund;
+        feeDone += t.feeKept || 0;
+    }
+    return { done, paidDone, feeDone, error };
+}
+
+/** Same as issueRefund but refunds paid minus the Stripe fee on each payment. `nonce` makes a resubmitted form a no-op. */
+export async function issueNetRefund(env, booking, nonce) {
+    const fail = (message) => ({ ok: false, refundedCents: 0, feeCents: 0, paidCents: 0, message });
+    if (booking.payment_method !== 'card') {
+        return fail('Transfer payments cannot be refunded here. Send the money back by Zelle, Venmo or Cash App.');
+    }
+    const safeNonce = /^[A-Za-z0-9-]{8,64}$/.test(String(nonce || '')) ? String(nonce) : '';
+    if (!safeNonce) return fail('Reload the page and try again.');
+    const dup = await env.DB
+        .prepare("SELECT 1 AS x FROM events WHERE booking_id = ? AND type = 'refunded' AND detail LIKE ? LIMIT 1")
+        .bind(booking.id, `%"nonce":"${safeNonce}"%`)
+        .first();
+    if (dup) return fail('That refund was already processed.');
+
+    const plan = await planNetRefund(env, booking);
+    if (!plan.ok) {
+        await logEvent(env, booking.id, 'refund_failed', { mode: 'net', error: plan.message });
+        return fail(plan.message);
+    }
+    if (plan.refundCents <= 0) {
+        return fail(`The Stripe fee (${pricing.formatMoney(plan.feeCents)}) is as much as what was paid (${pricing.formatMoney(plan.paidCents)}), so nothing is left to refund.`);
+    }
+    const r = await refundParts(env, booking, safeNonce, plan.parts);
+    if (r.done > 0) {
+        await env.DB.prepare('UPDATE bookings SET refunded_cents = refunded_cents + ? WHERE id = ?').bind(r.done, booking.id).run();
+        await logEvent(env, booking.id, 'refunded', { cents: r.done, nonce: safeNonce, mode: 'net', paid_cents: r.paidDone, fee_cents: r.feeDone });
+    } else if (r.error) {
+        await logEvent(env, booking.id, 'refund_failed', { mode: 'net', cents: plan.refundCents, error: r.error });
+    }
+    const words = netRefundWords(r.paidDone, r.feeDone);
+    if (r.done < plan.refundCents) {
+        return {
+            ok: false,
+            refundedCents: r.done,
+            feeCents: r.feeDone,
+            paidCents: r.paidDone,
+            message: `Stripe could not refund ${pricing.formatMoney(plan.refundCents - r.done)}: ${r.error}${r.done ? ` (${pricing.formatMoney(r.done)} was refunded, ${words})` : ''}`
+        };
+    }
+    return { ok: true, refundedCents: r.done, feeCents: r.feeDone, paidCents: r.paidDone, message: `Refunded ${pricing.formatMoney(r.done)} to the guest's card (${words}).` };
 }
 
 /** Refund card money through Stripe. `nonce` makes a resubmitted form a no-op. */

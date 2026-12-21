@@ -38,6 +38,8 @@ const SITE_CONTACT = {
     phoneDisplay: '',
     replyBlurb: 'Simone typically replies to inquiries within 2 hours. Email is the fastest way to reach us.',
     cancellationNote: 'Full refund if you cancel 60 or more days before check-in. Non-refundable within 60 days of check-in.',
+    // Card payments only. Must match CARD_FEE_NOTE in shared/rental-agreement.js (a worker test checks this).
+    cancellationFeeNote: 'Card payments: the card processing fee Stripe charges us (about 2.9% + $0.30 on each payment) is not returned when a payment is refunded, so that fee is deducted from the amount we refund to you.',
     // ------------------------------------------------------------------
     // Host trust badges (Phase 3 initiative #40 — surface Superhost on Website)
     // ------------------------------------------------------------------

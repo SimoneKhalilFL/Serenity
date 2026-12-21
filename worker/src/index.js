@@ -86,14 +86,22 @@ async function handleStripeWebhook(env, request) {
         } else if (event.type === 'checkout.session.expired') {
             await onCheckoutExpired(env, obj);
         } else if (event.type === 'charge.dispute.created') {
-            const bookingId = obj.metadata && obj.metadata.booking_id;
-            const booking = bookingId ? await getBooking(env, bookingId) : null;
-            const mail = T.ownerAlert(
-                'DISPUTE OPENED: respond in Stripe',
-                `A card dispute (chargeback) was opened for ${pricing.formatMoney(obj.amount || 0)}. Respond with evidence in Stripe before the deadline. The signed agreement PDF is stored with the booking.`,
-                booking ? [['Booking', booking.id], ['Guest', `${booking.guest_name}, ${booking.guest_email}`]] : [['Charge', obj.charge || '']],
-                booking ? await adminLink(env, request, booking.id) : null
-            );
+            let bookingId = obj.metadata && obj.metadata.booking_id;
+            let booking = bookingId ? await getBooking(env, bookingId) : null;
+            if (!booking && obj.payment_intent) {
+                // Stripe's dispute object rarely carries our metadata: find the booking by the disputed payment so the alert names the guest.
+                booking = await env.DB
+                    .prepare('SELECT * FROM bookings WHERE stripe_payment_intent_id = ? OR balance_payment_intent_id = ? LIMIT 1')
+                    .bind(String(obj.payment_intent), String(obj.payment_intent))
+                    .first();
+                if (booking) bookingId = booking.id;
+            }
+            const intro = `A card dispute (chargeback) was opened for ${pricing.formatMoney(obj.amount || 0)}. Respond with evidence in Stripe before the deadline. The signed agreement PDF is stored with the booking.`;
+            const property = booking ? getProperty(booking.property_id) : null;
+            const mail =
+                booking && property
+                    ? T.ownerBookingAlert('DISPUTE OPENED, respond in Stripe', property, booking, intro, [['Charge', obj.charge || '']], await adminLink(env, request, booking.id))
+                    : T.ownerAlert('DISPUTE OPENED: respond in Stripe', intro, [['Charge', escapeHtml(obj.charge || '')]], null);
             await sendEmail(env, { to: env.OWNER_EMAIL, ...mail });
             await logEvent(env, bookingId, 'dispute', { amount: obj.amount, reason: obj.reason });
         }

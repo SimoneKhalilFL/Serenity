@@ -131,10 +131,12 @@ async function chargeOneBalance(env, b) {
     if (attempt >= GRACE_ATTEMPTS) {
         await updateBooking(env, b.id, { status: 'cancelled', cancelled_at: nowIso(), cancel_reason: 'balance_failed', balance_status: 'failed' });
         await logEvent(env, b.id, 'cancelled', { reason: 'balance_failed' });
-        const owner = T.ownerAlert(
-            `CANCELLED (balance not paid) ${b.id}`,
-            `The ${pricing.formatMoney(b.balance_cents)} balance could not be charged after ${GRACE_ATTEMPTS} tries, so the booking was cancelled and the dates released. Decide on any refund of the ${pricing.formatMoney(b.paid_cents)} already paid under your policy. Last error: ${reason}`,
-            [['Guest', `${b.guest_name}, ${b.guest_phone}, ${b.guest_email}`], ['Dates', `${b.check_in} to ${b.check_out}`]],
+        const owner = T.ownerBookingAlert(
+            'CANCELLED (balance not paid)',
+            property,
+            fresh,
+            `The ${pricing.formatMoney(b.balance_cents)} balance could not be charged after ${GRACE_ATTEMPTS} tries, so the booking was cancelled and the dates released. Decide on any refund of the ${pricing.formatMoney(b.paid_cents)} already paid under your policy (the guest was told the Stripe card fee is deducted from card refunds). Last error: ${reason}`,
+            [],
             await adminLink(env, null, b.id)
         );
         await Promise.all([
@@ -144,10 +146,13 @@ async function chargeOneBalance(env, b) {
         return;
     }
     const link = await payBalanceLink(env, null, b.id);
-    const owner = T.ownerAlert(
-        `Balance failed (try ${attempt} of ${GRACE_ATTEMPTS}) ${b.id}`,
+    const owner = T.ownerBookingAlert(
+        `Balance failed (try ${attempt} of ${GRACE_ATTEMPTS})`,
+        property,
+        fresh,
         `The card on file was declined for the ${pricing.formatMoney(b.balance_cents)} balance. The guest was emailed a link to pay with another card, and we retry daily. Reason: ${reason}`,
-        [['Guest', `${b.guest_name}, ${b.guest_phone}`], ['Dates', `${b.check_in} to ${b.check_out}`]]
+        [],
+        await adminLink(env, null, b.id)
     );
     await Promise.all([
         sendEmail(env, { to: b.guest_email, replyTo: env.OWNER_EMAIL, ...T.guestBalanceFailed(property, fresh, link, GRACE_DAYS) }),
@@ -177,10 +182,12 @@ async function remindTransferBalances(env, today) {
                 await sendEmail(env, { to: b.guest_email, replyTo: env.OWNER_EMAIL, ...T.guestTransferBalanceReminder(property, b) });
                 await markSent(env, b, 'balance_reminder_2');
             } else if (overdueDays >= 5 && !flags.balance_owner_alert) {
-                const mail = T.ownerAlert(
-                    `Transfer balance still unpaid ${b.id}`,
-                    `${b.guest_name} has not paid the ${pricing.formatMoney(b.balance_cents)} balance (due ${b.balance_due_date}). Nothing was cancelled.`,
-                    [['Guest', `${b.guest_phone}, ${b.guest_email}`], ['Dates', `${b.check_in} to ${b.check_out}`]],
+                const mail = T.ownerBookingAlert(
+                    'Transfer balance still unpaid',
+                    property,
+                    b,
+                    `The guest has not paid the ${pricing.formatMoney(b.balance_cents)} balance (due ${b.balance_due_date}). Nothing was cancelled.`,
+                    [],
                     await adminLink(env, null, b.id)
                 );
                 await sendEmail(env, { to: env.OWNER_EMAIL, ...mail });
@@ -236,15 +243,18 @@ async function manageDepositHolds(env, today) {
                 await updateBooking(env, b.id, { deposit_hold_status: 'held', deposit_hold_pi: res.id, deposit_hold_at: nowIso() });
                 await logEvent(env, b.id, 'hold_placed', {});
                 await sendEmail(env, { to: b.guest_email, replyTo: env.OWNER_EMAIL, ...T.guestDepositHold(property, b) });
+                await sendEmail(env, { to: env.OWNER_EMAIL, ...T.ownerDepositHold(property, b, 'placed', await adminLink(env, null, b.id)) });
             } else {
                 await updateBooking(env, b.id, { deposit_hold_status: 'failed' });
                 await logEvent(env, b.id, 'hold_failed', { reason: res.reason });
                 const flags = sentFlags(b);
                 if (!flags[`hold_fail_${today}`]) {
-                    const mail = T.ownerAlert(
-                        `Deposit hold failed ${b.id}`,
+                    const mail = T.ownerBookingAlert(
+                        'Deposit hold failed',
+                        property,
+                        b,
                         `The ${pricing.formatMoney(b.security_deposit_cents)} damage deposit hold could not be placed on the guest's card. We retry daily. Reason: ${res.reason}`,
-                        [['Guest', `${b.guest_name}, ${b.guest_phone}`], ['Check-in', b.check_in]],
+                        [],
                         await adminLink(env, null, b.id)
                     );
                     await sendEmail(env, { to: env.OWNER_EMAIL, ...mail });
@@ -266,6 +276,7 @@ async function manageDepositHolds(env, today) {
                 await updateBooking(env, b.id, { deposit_hold_status: 'released' });
                 await logEvent(env, b.id, 'hold_released', {});
                 await sendEmail(env, { to: b.guest_email, replyTo: env.OWNER_EMAIL, ...T.guestDepositReleased(getProperty(b.property_id), b) });
+                await sendEmail(env, { to: env.OWNER_EMAIL, ...T.ownerDepositHold(getProperty(b.property_id), b, 'released', await adminLink(env, null, b.id)) });
                 return;
             }
             const ageDays = (Date.now() - Date.parse(b.deposit_hold_at)) / 86400000;
@@ -317,10 +328,12 @@ async function sendGuestMessages(env, today) {
             const property = getProperty(b.property_id);
             if (!flags.pre_arrival && today >= pricing.addDays(b.check_in, -7) && today < b.check_in) {
                 await sendEmail(env, { to: b.guest_email, replyTo: env.OWNER_EMAIL, ...T.guestPreArrival(property, b) });
-                const mail = T.ownerAlert(
-                    `Send arrival instructions: ${b.id}`,
-                    `${b.guest_name} checks in on ${b.check_in}. Open the booking and click "Send check-in info" (add the door code in the note box if there is one).`,
-                    [['Condo', property.title], ['Phone', b.guest_phone], ['Email', b.guest_email]],
+                const mail = T.ownerBookingAlert(
+                    'Send arrival instructions',
+                    property,
+                    b,
+                    `The guest checks in on ${b.check_in}. Open the booking and click "Send check-in info" (add the door code in the note box if there is one).`,
+                    [],
                     await adminLink(env, null, b.id)
                 );
                 await sendEmail(env, { to: env.OWNER_EMAIL, ...mail });

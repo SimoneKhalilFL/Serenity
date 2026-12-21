@@ -15,6 +15,7 @@ export const TEST_SEND_DELAY_MS = 700;
 const NONCE_RE = /^[A-Za-z0-9-]{8,64}$/;
 const SAMPLE_NOTE = 'Sample door code 0000';
 const FAKE_PAY_LINK = 'https://example.invalid/sample-pay-link-does-not-work';
+const FAKE_ADMIN_LINK = 'https://example.invalid/sample-admin-link-does-not-work';
 
 /**
  * A made-up booking: fake guest and e-mail, 2027-06-01 to 2027-06-04, 2 guests, realistic money.
@@ -110,6 +111,8 @@ export const TEST_EMAILS = [
     { id: 'transfer-deposit-reminder-4', label: 'Transfer deposit reminder', build: simple(4, 'transfer', T.guestTransferDepositReminder) },
     { id: 'cancelled-refund-4', label: 'Cancelled by owner, with refund', build: async () => ({ mail: T.guestCancelledByOwner(getProperty(4), sampleBooking(4, 'card', { status: 'cancelled' }), 45360), attachments: [] }) },
     { id: 'cancelled-norefund-4', label: 'Cancelled by owner, no refund yet', build: async () => ({ mail: T.guestCancelledByOwner(getProperty(4), sampleBooking(4, 'card', { status: 'cancelled' }), 0), attachments: [] }) },
+    // "Refund minus Stripe fee": paid $453.60 (first payment of the sample booking), fee 2.9% + 30c = $13.45, refund $440.15.
+    { id: 'cancelled-fee-4', label: 'Cancelled by owner, refund minus Stripe fee', build: async () => ({ mail: T.guestCancelledByOwner(getProperty(4), sampleBooking(4, 'card', { status: 'cancelled' }), 44015, { feeCents: 1345 }), attachments: [] }) },
     { id: 'refunded-4', label: 'Refund issued', build: async () => ({ mail: T.guestRefunded(getProperty(4), sampleBooking(4, 'card'), 20000), attachments: [] }) },
     { id: 'deposit-hold-4', label: 'Deposit hold placed', build: simple(4, 'card', T.guestDepositHold) },
     { id: 'deposit-released-4', label: 'Deposit hold released', build: simple(4, 'card', T.guestDepositReleased) },
@@ -120,7 +123,16 @@ export const TEST_EMAILS = [
     { id: 'thanks-4', label: 'Thank-you (Twenty First)', build: stored(4, 'thanks') },
     { id: 'checkin-5', label: 'Check-in info (Westlight)', build: stored(5, 'checkin') },
     { id: 'checkout-5', label: 'Check-out info (Westlight)', build: stored(5, 'checkout') },
-    { id: 'thanks-5', label: 'Thank-you (Westlight)', build: stored(5, 'thanks') }
+    { id: 'thanks-5', label: 'Thank-you (Westlight)', build: stored(5, 'thanks') },
+    // Owner-facing alerts (sent to the owner anyway): subject and heading carry guest name, condo, dates and the booking id.
+    { id: 'owner-new-booking-5', label: 'Owner alert: new card booking (Westlight)', build: simple(5, 'card', (p, b) => T.ownerNewBooking(p, b, FAKE_ADMIN_LINK, null)) },
+    { id: 'owner-transfer-request-5', label: 'Owner alert: transfer request (Westlight)', build: simple(5, 'transfer', (p, b) => T.ownerTransferRequest(p, b, FAKE_ADMIN_LINK), { status: 'transfer_request' }) },
+    { id: 'owner-transfer-paid-4', label: 'Owner note: transfer marked paid', build: simple(4, 'transfer', (p, b) => T.ownerTransferPaid(p, b, true, FAKE_ADMIN_LINK)) },
+    { id: 'owner-cancelled-4', label: 'Owner note: booking cancelled, refund minus fee', build: simple(4, 'card', (p, b) => T.ownerCancelled(p, b, { refundCents: 44015, feeCents: 1345, guestEmailed: true }, FAKE_ADMIN_LINK), { status: 'cancelled' }) },
+    { id: 'owner-deposit-charged-4', label: 'Owner note: deposit charged', build: simple(4, 'card', (p, b) => T.ownerDepositCharged(p, b, 12500, 'Sample reason: test charge for the preview email only.', true, FAKE_ADMIN_LINK)) },
+    { id: 'owner-hold-placed-4', label: 'Owner note: deposit hold placed', build: simple(4, 'card', (p, b) => T.ownerDepositHold(p, b, 'placed', FAKE_ADMIN_LINK)) },
+    { id: 'owner-hold-released-4', label: 'Owner note: deposit hold released', build: simple(4, 'card', (p, b) => T.ownerDepositHold(p, b, 'released', FAKE_ADMIN_LINK)) },
+    { id: 'owner-conflict-4', label: 'Owner alert: calendar conflict (Twenty First)', build: simple(4, 'card', (p, b) => T.ownerConflict(p, b, ['2027-06-02', '2027-06-03'], FAKE_ADMIN_LINK)) }
 ];
 
 /**
@@ -134,7 +146,9 @@ export const TEST_GROUPS = {
     thanks: ['thanks-4', 'thanks-5'],
     transfer: ['transfer-instructions-4', 'transfer-confirmed-4'],
     'transfer-reminders': ['transfer-balance-reminder-4', 'transfer-deposit-reminder-4'],
-    confirmation: ['confirmation-4', 'confirmation-5']
+    confirmation: ['confirmation-4', 'confirmation-5'],
+    owner: ['owner-new-booking-5', 'owner-transfer-request-5', 'owner-conflict-4', 'owner-transfer-paid-4', 'owner-cancelled-4', 'owner-deposit-charged-4', 'owner-hold-placed-4', 'owner-hold-released-4'],
+    cancel: ['cancelled-refund-4', 'cancelled-norefund-4', 'cancelled-fee-4']
 };
 
 /** Group names and ids -> unique list of known test email ids (unknown words are ignored). */

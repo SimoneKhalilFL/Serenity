@@ -264,6 +264,7 @@ function dbkRenderForm(property) {
         <div id="dbk-summary">${dbkSummaryHtml(q, 'card')}</div>
         <p class="dbk-note" id="dbk-schedule">${dbkScheduleLine(q, 'card')}</p>
         <p class="dbk-note" id="dbk-deposit">${escapeHtml(dbkDepositNote(property, 'card', q))}</p>
+        <p class="dbk-note" id="dbk-cancel-policy">Cancellation: ${escapeHtml(getSiteContact().cancellationNote || '')} ${escapeHtml(getSiteContact().cancellationFeeNote || '')}</p>
         <form id="dbk-form" onsubmit="dbkSubmit(event)" novalidate>
             <div class="form-group"><label for="dbk-name">Full name <span class="required">*</span></label>
                 <input type="text" id="dbk-name" autocomplete="name" required maxlength="100"></div>

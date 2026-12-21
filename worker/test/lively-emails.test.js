@@ -98,7 +98,7 @@ describe('no tax breakdown for guests', () => {
     });
 
     test('agreement terms and signed PDF: one Taxes row, version bumped', () => {
-        assert.equal(rentalAgreement.VERSION, '2026-12-v6');
+        assert.equal(rentalAgreement.VERSION, '2026-12-v7');
         for (const id of [4, 5]) {
             const text = agreementTerms(getProperty(id), card).map((s) => [s.title, ...s.items].join('\n')).join('\n');
             assert.ok(text.includes('Taxes are collected by the Host and paid to the taxing authorities.'));
@@ -334,7 +334,7 @@ describe('owner test copies: filter groups', () => {
         assert.deepEqual(resolveOnly(['CheckIn', 'checkin-4', 'nope']).sort(), ['checkin-4', 'checkin-5']);
         assert.deepEqual(resolveOnly(['nope']), []);
         for (const list of Object.values(TEST_GROUPS)) for (const id of list) assert.ok(TEST_EMAILS.some((e) => e.id === id), id);
-        assert.equal(TEST_EMAILS.length, 22);
+        assert.equal(TEST_EMAILS.length, 31);
     });
 });
 
@@ -360,7 +360,7 @@ describe('worker flows for these requests (in-memory D1, fake network)', { skip:
         const guest = h.mail(/Next step: pay by Zelle/, 'jane@example.com')[0];
         assert.ok(guest.html.includes('$300.00') && guest.html.includes('due 2 days before check-in') && guest.html.includes(row.id));
         assert.ok(!TAX_WORDS.test(guest.html), 'no tax split');
-        const owner = h.mail(/TRANSFER REQUEST/, OWNER)[0];
+        const owner = h.mail(/^Transfer request:/, OWNER)[0];
         assert.ok(owner.html.includes('$300.00') && owner.html.includes('Damage deposit'));
         // the booking page for the owner explains who sends what
         const page = await (await call(get(`/admin/b/${row.id}?t=${await adminTokenFor(row.id)}`))).text();

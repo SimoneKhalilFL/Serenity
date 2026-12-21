@@ -352,7 +352,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
             assert.equal(guestMail[0].reply_to, OWNER);
 
             const o = ownerMail[0];
-            assert.match(o.subject, new RegExp(`NEW BOOKING ${row.id}`));
+            assert.match(o.subject, new RegExp(`^New booking: Jane Tester - Twenty First, .* \\(3 nights\\) \\[${row.id}\\]$`));
             for (const needle of [
                 'Jane Tester', '(555) 123-4567', 'jane@example.com',
                 fmtDateLong(row.check_in), fmtDateLong(row.check_out),
@@ -533,7 +533,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
             assert.ok(guest.html.includes('not held'));
             assert.equal(guest.attachments.length, 1);
 
-            const owner = h.mail(/TRANSFER REQUEST/, OWNER)[0];
+            const owner = h.mail(/^Transfer request:/, OWNER)[0];
             assert.ok(owner, 'owner transfer request email');
             assert.ok(owner.html.includes('Jane Tester') && owner.html.includes('(555) 123-4567'));
             const { id } = adminTokenFrom(owner);
@@ -543,7 +543,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
 
         test('admin GET: valid token renders, invalid/missing/other-booking token 403, unknown booking 404', async () => {
             const { body } = await bookTransfer();
-            const { id, token } = adminTokenFrom(h.mail(/TRANSFER REQUEST/)[0]);
+            const { id, token } = adminTokenFrom(h.mail(/^Transfer request:/)[0]);
             const ok = await call(get(`/admin/b/${id}?t=${token}`));
             assert.equal(ok.status, 200);
             const html = await ok.text();
@@ -559,7 +559,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
 
         test('mark_paid => confirmed, blocks dates, guest confirmation email; repeat is a no-op', async () => {
             await bookTransfer();
-            const { id, token } = adminTokenFrom(h.mail(/TRANSFER REQUEST/)[0]);
+            const { id, token } = adminTokenFrom(h.mail(/^Transfer request:/)[0]);
             h.emails.length = 0;
             const res = await call(adminPost(id, token, 'mark_paid'));
             assert.equal(res.status, 200);
@@ -585,7 +585,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
 
         test('mark_paid refused when the dates were meanwhile taken by a card guest', async () => {
             await bookTransfer();
-            const { id, token } = adminTokenFrom(h.mail(/TRANSFER REQUEST/)[0]);
+            const { id, token } = adminTokenFrom(h.mail(/^Transfer request:/)[0]);
             const card = await bookCard({ guest: { name: 'Card Guest', email: 'card@example.com', phone: '555-777-8888' } });
             assert.equal(card.res.status, 200);
             h.emails.length = 0;
@@ -601,7 +601,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
 
         test('mark_paid refused when an OTA block appeared; nothing blocked', async () => {
             await bookTransfer();
-            const { id, token } = adminTokenFrom(h.mail(/TRANSFER REQUEST/)[0]);
+            const { id, token } = adminTokenFrom(h.mail(/^Transfer request:/)[0]);
             h.feeds[FEED_URLS[4][1]] = ics([{ start: plus(92), end: plus(94) }]);
             h.emails.length = 0;
             await call(adminPost(id, token, 'mark_paid'));
@@ -612,7 +612,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
 
         test('mark_paid refused when OTA feeds cannot be read', async () => {
             await bookTransfer();
-            const { id, token } = adminTokenFrom(h.mail(/TRANSFER REQUEST/)[0]);
+            const { id, token } = adminTokenFrom(h.mail(/^Transfer request:/)[0]);
             await h.env.DB.prepare('DELETE FROM ota_cache').run(); // no recent copy to fall back on
             h.feeds[FEED_URLS[4][0]] = new Error('down');
             await call(adminPost(id, token, 'mark_paid'));
@@ -621,7 +621,7 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
 
         test('transfer balance can be marked paid; cancel frees dates', async () => {
             await bookTransfer();
-            const { id, token } = adminTokenFrom(h.mail(/TRANSFER REQUEST/)[0]);
+            const { id, token } = adminTokenFrom(h.mail(/^Transfer request:/)[0]);
             await call(adminPost(id, token, 'mark_paid'));
             h.emails.length = 0;
             await call(adminPost(id, token, 'mark_balance_paid'));

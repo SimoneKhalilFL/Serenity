@@ -1,14 +1,14 @@
 import { getBooking, updateBooking, logEvent, getPropertyMessages, savePropertyMessage, MESSAGE_TEXT_MAX, getPropertyCodes, savePropertyCodes, codeFieldsFor, CODE_VALUE_MAX, listAttachments, getReviewUrl, setSetting, validateReviewUrl, SETTING_REVIEW_URL } from './db.js';
 import { getProperty, bookableIds } from './properties.js';
-import { checkToken, makeToken, icalLink } from './links.js';
+import { checkToken, makeToken, icalLink, adminLink } from './links.js';
 import { cancelPaymentIntent, capturePaymentIntent } from './stripe.js';
 import { sendEmail } from './email.js';
-import { confirmTransferPaid, cancelBookingByOwner, sendConfirmationEmails, notifyBalancePaid, refundCapacity, issueRefund } from './service.js';
+import { confirmTransferPaid, cancelBookingByOwner, sendConfirmationEmails, notifyBalancePaid, refundCapacity, issueRefund, issueNetRefund, planNetRefund, netRefundWords } from './service.js';
 import { MESSAGE_KINDS, MESSAGE_ORDER, ATTACH_KIND, canSendMessages, cannotSendReason, sendGuestMessage, messageStatus, messageStatusMap, missingCodes, missingCodesMessage } from './guest-messages.js';
 import { addAttachment, removeAttachment, fmtSize, KIND_LABELS, MAX_UPLOAD_BODY, MAX_FILE_BYTES, MAX_FILES_PER_KIND, MAX_TOTAL_BYTES, ALLOWED_EXTENSIONS } from './attachments.js';
 import { runTestSend, TEST_EMAILS } from './test-emails.js';
 import * as T from './templates.js';
-import { htmlResponse, escapeHtml as h, fmtMoney, fmtDateLong, safeJsonParse, nowIso } from './util.js';
+import { htmlResponse, escapeHtml as h, fmtMoney, fmtDateLong, safeJsonParse, nowIso, pricing, todayCentral } from './util.js';
 
 function page(title, body) {
     return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(title)}</title>
@@ -33,7 +33,11 @@ function statusLabel(b) {
     return map[b.status] || b.status;
 }
 
-function forms(b, token) {
+/** Cancellations 60 or more days before check-in get a refund under the posted policy (config.js SITE_CONTACT.cancellationNote). */
+const FULL_REFUND_DAYS = 60;
+
+/** `net` is planNetRefund() for this booking (or null): the "refund minus Stripe fee" numbers shown on the cancel and refund cards. */
+function forms(b, token, net) {
     const hidden = `<input type="hidden" name="t" value="${h(token)}">`;
     const out = [];
     const isTransfer = b.payment_method === 'transfer';
@@ -58,20 +62,36 @@ function forms(b, token) {
     const cap = refundCapacity(b);
     const nonce = crypto.randomUUID();
     if (['confirmed', 'transfer_request', 'pending_payment'].includes(b.status)) {
-        const refundChoice = cap.total > 0
-            ? `<p style="font-size:14px;margin:8px 0"><label><input type="radio" name="refund" value="none" checked> Do not refund (decide later)</label><br>
-<label><input type="radio" name="refund" value="full"> Refund ${fmtMoney(cap.total)} to the guest's card now</label></p>`
-            : b.paid_cents > 0 && isTransfer
-                ? `<p style="font-size:14px;margin:8px 0"><strong>${fmtMoney(b.paid_cents)}</strong> was paid by transfer. If you owe a refund, send it back yourself by Zelle, Venmo or Cash App.</p>`
-                : '';
+        let refundChoice = '';
+        if (cap.total > 0) {
+            // Inside the normal policy (60+ days before check-in) the default is "refund minus the Stripe fee", the way the guest was told.
+            // Inside 60 days nothing is owed by policy, so the default is no refund; Full refund is for cancellations that are on your side.
+            const netOk = !!(net && net.ok && net.refundCents > 0);
+            const daysOut = pricing.diffDays(todayCentral(), b.check_in);
+            const defaultMode = netOk && daysOut >= FULL_REFUND_DAYS ? 'net' : 'none';
+            const netWords = netOk ? `Will refund ${fmtMoney(net.refundCents)} (${netRefundWords(net.paidCents, net.feeCents)})` : '';
+            const netLabel = netOk
+                ? `Refund minus Stripe fee: <strong>${h(netWords)}</strong>`
+                : `Refund minus Stripe fee: not available (${h(net && net.message ? net.message : 'the fee could not be read')})`;
+            const say = (text) => ` data-say="${h(text)}"`;
+            refundChoice = `<p style="font-size:14px;margin:8px 0"><small>Stripe keeps its card fee when a payment is refunded, and the guest was told it is deducted from their refund.${daysOut >= FULL_REFUND_DAYS ? '' : ' This cancellation is inside the no-refund window.'}</small></p>
+<p style="font-size:14px;margin:8px 0"><label><input type="radio" name="refund" value="net"${netOk ? '' : ' disabled'}${defaultMode === 'net' ? ' checked' : ''}${netOk ? say(netWords + ' to the guest card now.') : ''}> ${netLabel}</label><br>
+<label><input type="radio" name="refund" value="full"${say(`FULL refund of ${fmtMoney(cap.total)} to the guest card now (you pay the Stripe fee).`)}> Full refund: ${fmtMoney(cap.total)} to the guest's card now <small>(use when the cancellation is on your side, for example a date conflict)</small></label><br>
+<label><input type="radio" name="refund" value="none"${defaultMode === 'none' ? ' checked' : ''}${say('No refund now.')}> No refund (decide later)</label></p>`;
+        } else if (b.paid_cents > 0 && isTransfer) {
+            refundChoice = `<p style="font-size:14px;margin:8px 0"><strong>${fmtMoney(b.paid_cents)}</strong> was paid by transfer. If you owe a refund, send it back yourself by Zelle, Venmo or Cash App.</p>`;
+        }
+        // The confirm box repeats the numbers of the refund choice that is selected ("\n" below is typed into the HTML attribute as a JS escape).
+        const confirmJs = "var r=this.querySelector('input[name=refund]:checked');return confirm('Cancel this booking?'+(r&&r.getAttribute('data-say')?'\\n\\n'+r.getAttribute('data-say'):''))";
         out.push(`<div class="card"><h2>Cancel</h2><p style="font-size:14px">Frees the dates on the direct calendar feed. Remember to unblock the dates on Airbnb, VRBO and Booking.com if you blocked them there.</p>
-<form method="post" onsubmit="return confirm('Cancel this booking?')">${hidden}<input type="hidden" name="action" value="cancel"><input type="hidden" name="nonce" value="${nonce}">
+<form method="post" onsubmit="${h(confirmJs)}">${hidden}<input type="hidden" name="action" value="cancel"><input type="hidden" name="nonce" value="${nonce}">
 ${refundChoice}
 <p style="font-size:14px;margin:8px 0 12px"><label><input type="checkbox" name="notify" value="1" checked> Email the guest that it was cancelled</label></p>
 <button class="danger">Cancel booking</button></form></div>`);
     }
     if (cap.total > 0 && ['confirmed', 'cancelled'].includes(b.status)) {
-        out.push(`<div class="card"><h2>Refund to card</h2><p style="font-size:14px">Refunded so far: ${fmtMoney(b.refunded_cents || 0)}. You can still refund up to ${fmtMoney(cap.total)}. The money goes back to the card the guest paid with.</p>
+        const netHint = net && net.ok ? ` Refund minus the Stripe fee would be ${fmtMoney(net.refundCents)} (${netRefundWords(net.paidCents, net.feeCents)}): type that amount to deduct the fee.` : '';
+        out.push(`<div class="card"><h2>Refund to card</h2><p style="font-size:14px">Refunded so far: ${fmtMoney(b.refunded_cents || 0)}. You can still refund up to ${fmtMoney(cap.total)}. The money goes back to the card the guest paid with.${h(netHint)}</p>
 <form method="post" onsubmit="return confirm('Refund this amount to the guest card?')">${hidden}<input type="hidden" name="action" value="refund"><input type="hidden" name="nonce" value="${crypto.randomUUID()}">
 <label>Amount ($)<input type="number" name="amount" step="0.01" min="0.01" max="${(cap.total / 100).toFixed(2)}" value="${(cap.total / 100).toFixed(2)}" required></label>
 <p style="font-size:14px;margin:8px 0 12px"><label><input type="checkbox" name="notify" value="1" checked> Email the guest about the refund</label></p>
@@ -150,6 +170,15 @@ async function render(env, b, token, message, ok) {
     for (const kind of MESSAGE_ORDER) attached[kind] = attachRows.filter((r) => r.kind === ATTACH_KIND[kind]);
     const price = safeJsonParse(b.price_json, {});
     const agreement = safeJsonParse(b.agreement_json, {});
+    // Stripe fee numbers for "Refund minus Stripe fee" (only card bookings that still have refundable money; read-only Stripe calls).
+    let net = null;
+    if (refundCapacity(b).total > 0 && ['confirmed', 'cancelled', 'transfer_request', 'pending_payment'].includes(b.status)) {
+        try {
+            net = await planNetRefund(env, b);
+        } catch (e) {
+            net = { ok: false, message: 'Stripe could not be reached' };
+        }
+    }
     const events = (await env.DB.prepare('SELECT type, detail, created_at FROM events WHERE booking_id = ? ORDER BY id DESC LIMIT 15').bind(b.id).all()).results || [];
     const stripeBase = String(env.STRIPE_SECRET_KEY || '').startsWith('sk_test') ? 'https://dashboard.stripe.com/test' : 'https://dashboard.stripe.com';
     const rowsHtml = [
@@ -180,7 +209,7 @@ async function render(env, b, token, message, ok) {
     const body = `${message ? `<div class="msg ${ok ? 'ok' : 'bad'}">${h(message)}</div>` : ''}
 <div class="card"><h1>Booking ${h(b.id)}</h1><table>${rowsHtml}</table></div>
 ${messagesCard(b, token, status, configured, missing, attached, reviewSet)}
-${forms(b, token)}
+${forms(b, token, net)}
 <div class="card"><h2>Recent activity</h2><table>${eventHtml || '<tr><td>None</td></tr>'}</table></div>`;
     return htmlResponse(page(`Booking ${b.id}`, body));
 }
@@ -464,7 +493,7 @@ ${attachmentsBox(id, rowsByKind, key)}</div>`);
 <p style="font-size:14px;margin:0 0 8px">Placeholders you can use: <code>{first_name}</code> <code>{check_in}</code> <code>{check_out}</code> <code>{unit}</code>, and for the codes you keep up to date below: <code>{garage_code}</code> <code>{wifi_network}</code> <code>{wifi_password}</code> (Twenty First), <code>{fitness_code}</code> <code>{pool_code}</code> (Westlight). They are filled in for each guest. Any HTML you type is shown as plain text.</p>
 <p style="font-size:14px;margin:0"><a href="/admin/bookings?k=${encodeURIComponent(key)}">All bookings</a> &nbsp;|&nbsp; <a href="/admin/setup?k=${encodeURIComponent(key)}">Setup</a></p></div>
 <div class="card"><h2>Test copies</h2>
-<p style="font-size:14px;margin:0 0 8px">Sends a sample of every guest email (${TEST_EMAILS.length} emails, both condos where they differ) to <strong>${h(env.OWNER_EMAIL)}</strong> only, with sample data, "[TEST]" in the subject and your real saved texts, codes and attachments. Nothing goes to a guest and nothing is saved. It takes about ${Math.ceil((TEST_EMAILS.length * 0.7) / 5) * 5} seconds.</p>
+<p style="font-size:14px;margin:0 0 8px">Sends a sample of every guest email plus the main owner alerts (${TEST_EMAILS.length} emails, both condos where they differ) to <strong>${h(env.OWNER_EMAIL)}</strong> only, with sample data, "[TEST]" in the subject and your real saved texts, codes and attachments. Nothing goes to a guest and nothing is saved. It takes about ${Math.ceil((TEST_EMAILS.length * 0.7) / 5) * 5} seconds.</p>
 <form method="post" action="/admin/messages" onsubmit="return confirm('Send the test emails (all of them, or only the ones you listed) to your own address now?')"><input type="hidden" name="k" value="${h(key)}"><input type="hidden" name="section" value="test_emails"><input type="hidden" name="nonce" value="${crypto.randomUUID()}">
 <label style="font-size:13px">Only send these (optional, comma separated: <code>checkin</code>, <code>checkout</code>, <code>thankyou</code>, <code>transfer</code>, <code>confirmation</code>; empty = all)<input type="text" name="only" value="" maxlength="200" autocomplete="off"></label>
 <button>Send me test copies of all guest emails</button></form></div>
@@ -533,17 +562,22 @@ export async function handleAdmin(env, request, url) {
             if (res.ok) {
                 await updateBooking(env, booking.id, { deposit_hold_status: 'captured', deposit_captured_cents: cents });
                 await logEvent(env, booking.id, 'deposit_captured', { cents, reason });
-                await sendEmail(env, { to: booking.guest_email, replyTo: env.OWNER_EMAIL, ...T.guestDepositCharged(property, booking, cents, reason) });
-                message = `Charged ${fmtMoney(cents)}. The guest was emailed.`;
+                const guestMail = await sendEmail(env, { to: booking.guest_email, replyTo: env.OWNER_EMAIL, ...T.guestDepositCharged(property, booking, cents, reason) });
+                const guestSent = !!(guestMail && guestMail.ok);
+                await sendEmail(env, { to: env.OWNER_EMAIL, ...T.ownerDepositCharged(property, booking, cents, reason, guestSent, await adminLink(env, request, booking.id)) });
+                message = guestSent ? `Charged ${fmtMoney(cents)}. The guest was emailed.` : `Charged ${fmtMoney(cents)}. The guest email could not be sent.`;
             } else {
                 message = `Stripe could not capture: ${(res.data && res.data.error && res.data.error.message) || res.status}`;
                 ok = false;
             }
         }
     } else if (action === 'release_deposit') {
+        const wasHeld = booking.deposit_hold_status === 'held';
         if (booking.deposit_hold_pi) await cancelPaymentIntent(env, booking.deposit_hold_pi);
         await updateBooking(env, booking.id, { deposit_hold_status: 'released' });
         await logEvent(env, booking.id, 'hold_released_manual', {});
+        // A refresh re-submits this POST: only tell the owner when a live hold was actually released.
+        if (wasHeld) await sendEmail(env, { to: env.OWNER_EMAIL, ...T.ownerDepositHold(property, booking, 'released_manual', await adminLink(env, request, booking.id)) });
         message = 'Hold released.';
     } else if (action === 'send_msg') {
         const r = await sendGuestMessage(env, booking, String(form.get('kind') || ''), {
@@ -565,20 +599,33 @@ export async function handleAdmin(env, request, url) {
             await cancelBookingByOwner(env, booking, 'owner');
             const notes = ['Booking cancelled. Dates are free on the direct feed.'];
             let refunded = 0;
-            if (String(form.get('refund') || '') === 'full') {
+            let feeKept = 0;
+            const refundMode = String(form.get('refund') || '');
+            if (refundMode === 'full') {
+                // Full refund: the guest is not charged the Stripe fee (cancellation on the host's side, date conflict, goodwill).
                 const cap = refundCapacity(booking);
                 const r = await issueRefund(env, booking, cap.total, String(form.get('nonce') || ''));
                 refunded = r.refundedCents;
                 notes.push(r.message);
                 if (!r.ok) ok = false;
+            } else if (refundMode === 'net') {
+                const r = await issueNetRefund(env, booking, String(form.get('nonce') || ''));
+                refunded = r.refundedCents;
+                feeKept = r.feeCents || 0;
+                notes.push(r.message);
+                if (!r.ok) ok = false;
             }
+            let guestEmailed = null;
             if (String(form.get('notify') || '') === '1') {
                 const fresh = await getBooking(env, booking.id);
-                const mail = await sendEmail(env, { to: booking.guest_email, replyTo: env.OWNER_EMAIL, ...T.guestCancelledByOwner(property, fresh, refunded) });
+                const mail = await sendEmail(env, { to: booking.guest_email, replyTo: env.OWNER_EMAIL, ...T.guestCancelledByOwner(property, fresh, refunded, { feeCents: feeKept }) });
                 await logEvent(env, booking.id, 'cancel_email', mail && mail.ok ? 'sent' : 'not sent');
                 notes.push(mail && mail.ok ? 'The guest was emailed.' : 'The guest email could not be sent.');
-                if (!(mail && mail.ok)) ok = false;
+                guestEmailed = !!(mail && mail.ok);
+                if (!guestEmailed) ok = false;
             }
+            // One short note to the owner (the guard above means a refresh cannot send it twice).
+            await sendEmail(env, { to: env.OWNER_EMAIL, ...T.ownerCancelled(property, booking, { refundCents: refunded, feeCents: feeKept, guestEmailed }, await adminLink(env, request, booking.id)) });
             message = notes.join(' ');
         }
     } else if (action === 'refund') {

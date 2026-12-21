@@ -19,7 +19,9 @@
     'use strict';
 
     /** Bump when any wording below (or any property `rentalAgreement` text in config.js) changes. Stored with every signed booking. */
-    const VERSION = '2026-12-v6';
+    const VERSION = '2026-12-v7';
+    /** Card refunds: Stripe keeps its fee when a payment is refunded, so it comes out of the refund. config.js SITE_CONTACT.cancellationFeeNote must equal this. */
+    const CARD_FEE_NOTE = 'Card payments: the card processing fee Stripe charges us (about 2.9% + $0.30 on each payment) is not returned when a payment is refunded, so that fee is deducted from the amount we refund to you.';
     const HOST_NAME = 'Simone Khalil, doing business as StayAtFlorida';
     const HOST_PHONE = '(281) 706-1652';
 
@@ -111,6 +113,7 @@
             section('Cancellation and changes', [
                 `Cancellation policy: ${o.cancellationNote || 'See the booking confirmation.'}`,
                 'Days are counted before the check-in date. To cancel, call or email the Host. Refunds are returned by the original method of payment.',
+                o.paymentMethod === 'transfer' ? null : o.cancellationFeeNote || CARD_FEE_NOTE,
                 'Leaving early, arriving late or not using all nights does not entitle the Guest to a refund.',
                 'Date or guest changes need the Host\'s approval and depend on availability. The price for the new dates applies.'
             ]),
@@ -202,6 +205,7 @@
         VERSION,
         HOST_NAME,
         HOST_PHONE,
+        CARD_FEE_NOTE,
         FINES,
         terms
     };

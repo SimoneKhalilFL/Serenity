@@ -1227,13 +1227,18 @@ button {
     border-bottom: 1px solid var(--border-color);
 }
 
+/* Label wraps; value stays on one line, right-aligned (never squeezed to one character per line). */
 .booking-summary-row > span:first-child {
-    flex-shrink: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .booking-summary-row > span:last-child {
+    flex: 0 0 auto;
     text-align: right;
-    word-break: break-word;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
 .booking-summary-row:last-child {
@@ -2066,7 +2071,6 @@ button {
     grid-template-columns: 1fr 1fr;
     gap: 2rem;
 }
-
 .calendar-container,
 .pricing-container {
     background-color: var(--bg-white);
@@ -4967,7 +4971,7 @@ body.has-listing-sticky {
 
 .stay-logistics-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
     gap: 1.5rem;
     align-items: stretch;
 }
@@ -5252,4 +5256,180 @@ body.has-listing-sticky {
 
 .reviews-group-section .review-list > * + * {
     margin-top: 0;
+}
+
+/* ==========================================
+   Mobile polish (2026-12 audit): touch targets >= 44px, booking window, sticky bar,
+   calendar fit. Phones/tablets only; desktop layout is unchanged.
+   ========================================== */
+.dbk-handles li,
+.dbk-note,
+.form-submit-status {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+    /* Calendar column: let the grid track shrink and wrap the legend (was forcing a 450px-wide
+       column and sideways scroll on 390px phones). */
+    .availability-pricing-grid > * {
+        min-width: 0;
+    }
+    .calendar-legend {
+        flex-wrap: wrap;
+        gap: 0.75rem 1.5rem;
+    }
+    .legend-color {
+        flex: 0 0 auto;
+    }
+
+    /* Header: 44px targets without growing the bar (logo 44px + 0.75rem padding). */
+    .nav-content {
+        padding: 0.75rem 0;
+    }
+    .logo {
+        min-height: 44px;
+    }
+    .btn-nav-inquire {
+        min-height: 44px;
+    }
+    .mobile-menu-btn {
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .hero-carousel-btn {
+        width: 44px;
+        height: 44px;
+    }
+    .btn,
+    .btn-gallery-view-all,
+    .category-btn,
+    .listing-subnav a,
+    .review-read-more-btn,
+    .read-more-btn,
+    .reviews-expand-btn {
+        min-height: 44px;
+    }
+    .calendar-nav button {
+        width: 44px;
+        height: 44px;
+    }
+    .home-review-property,
+    .footer-section .footer-social-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .footer-section a:not(.footer-social-link) {
+        padding: 0.6rem 0;
+        margin-bottom: 0;
+    }
+    .footer-section .footer-legal-links a {
+        padding: 0.6rem 0.25rem;
+    }
+    .quick-pricing-calendar-link {
+        padding: 0.75rem 0;
+    }
+    .gear-category-nav a,
+    .listing-sticky-cta .btn-sticky {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    /* Booking / inquiry windows */
+    .contact-modal-close {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        top: 0.5rem;
+        right: 0.5rem;
+    }
+    .contact-modal h3 {
+        padding-right: 2.5rem;
+        overflow-wrap: anywhere;
+    }
+    #dbk-form input[type="text"],
+    #dbk-form input[type="email"],
+    #dbk-form input[type="tel"],
+    #dbk-form select,
+    #contact-form input,
+    #contact-form textarea {
+        min-height: 44px;
+        font-size: 16px; /* 16px+ stops iOS Safari zooming the page on focus */
+    }
+    .dbk-radio,
+    .dbk-check {
+        min-height: 44px;
+        padding: 0.375rem 0;
+        margin: 0;
+    }
+    .dbk-radio input,
+    .dbk-check input {
+        width: 1.25rem;
+        height: 1.25rem;
+        margin-top: 0.1rem;
+    }
+    .dbk-agreement {
+        font-size: 0.875rem;
+    }
+}
+
+@media (max-width: 600px) {
+    /* Sticky "Book this stay" bar is ~7rem tall when it stacks; keep the footer clear of it. */
+    body.has-listing-sticky {
+        padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0));
+    }
+}
+
+@media (max-width: 480px) {
+    /* Calendar: reclaim width so day cells are ~44px at 390px wide. */
+    .calendar-container,
+    .pricing-container {
+        padding: 1rem;
+    }
+    .calendar-days,
+    .calendar-weekdays {
+        gap: 0.2rem;
+    }
+    .calendar-weekday {
+        padding: 0.25rem 0;
+    }
+    .calendar-container h3,
+    .pricing-container h3 {
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+    }
+}
+
+@media (max-width: 400px) {
+    /* Keep logo + Inquire + 44px menu button on one row down to 360px phones. */
+    .nav-content {
+        gap: 0.375rem;
+    }
+    .logo {
+        gap: 0.5rem;
+        font-size: 1.25rem;
+    }
+    .logo svg {
+        width: 30px;
+        height: 30px;
+    }
+    .btn-nav-inquire {
+        padding: 0.45rem 0.75rem;
+    }
+}
+
+@media (max-width: 340px) {
+    .logo {
+        font-size: 1.125rem;
+    }
+    .btn-nav-inquire {
+        padding: 0.45rem 0.6rem;
+        font-size: 0.8125rem;
+    }
 }

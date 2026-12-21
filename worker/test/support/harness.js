@@ -65,6 +65,9 @@ export function makeD1() {
     };
 }
 
+/** Stripe's standard US card fee: 2.9% + 30 cents, rounded to the cent. */
+export const stripeFee = (amountCents) => Math.round(amountCents * 0.029 + 30);
+
 // ---------------------------------------------------------------- dates
 export const TODAY = pricing.todayInTz(new Date(), pricing.TIMEZONE);
 export const plus = (n, from) => pricing.addDays(from || TODAY, n);
@@ -107,6 +110,7 @@ export function makeHarness(overrides = {}) {
         },
         sessions: {},
         pis: {},
+        stripeFees: {}, // payment intent id -> Stripe processing fee in cents (see the GET /payment_intents mock)
         refunds: [],
         refundsByKey: {},
         counters: { cs: 0, pi: 0, re: 0 }
@@ -174,7 +178,17 @@ export function makeHarness(overrides = {}) {
             }
             m = /^\/payment_intents\/([^/]+)$/.exec(path);
             if (m && method === 'GET') {
-                return json(h.pis[m[1]] || { id: m[1], status: 'succeeded', payment_method: 'pm_test_1', customer: 'cus_test_1' });
+                const pi = { ...(h.pis[m[1]] || { id: m[1], status: 'succeeded', payment_method: 'pm_test_1', customer: 'cus_test_1' }) };
+                // h.stripeFees[pi] = fee in cents (latest_charge.balance_transaction.fee), or null for "fee not reported yet".
+                // PaymentIntents without an entry come back without a charge, like a payment Stripe has not settled.
+                if (Object.prototype.hasOwnProperty.call(h.stripeFees, m[1])) {
+                    const fee = h.stripeFees[m[1]];
+                    pi.latest_charge =
+                        fee === null
+                            ? { id: `ch_${m[1]}`, balance_transaction: null }
+                            : { id: `ch_${m[1]}`, balance_transaction: { id: `txn_${m[1]}`, fee, currency: 'usd' } };
+                }
+                return json(pi);
             }
             if (path === '/payment_intents' && method === 'POST') {
                 const manual = params.capture_method === 'manual';
