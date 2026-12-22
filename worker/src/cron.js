@@ -5,7 +5,7 @@ import { chargeSavedCard, createDepositHold, cancelPaymentIntent } from './strip
 import { sendEmail } from './email.js';
 import { adminLink, payBalanceLink } from './links.js';
 import { alertOwnerConflict, notifyBalancePaid } from './service.js';
-import { sendGuestMessage } from './guest-messages.js';
+import { sendGuestMessage, loadCodeContext, missingCodes, missingCodesMessage } from './guest-messages.js';
 import * as T from './templates.js';
 import { nowIso, todayCentral, centralHour, pricing } from './util.js';
 
@@ -32,6 +32,7 @@ export async function runScheduled(env, now = new Date()) {
             await safely('transfer-deposits', () => remindTransferDeposits(env, today));
             await safely('deposit-holds', () => manageDepositHolds(env, today));
             await safely('guest-messages', () => sendGuestMessages(env, today));
+            await safely('missing-codes', () => alertMissingCodes(env, today));
             if (today.endsWith('-01')) await safely('tax-report', () => sendTaxReport(env, today));
         }
     }
@@ -349,6 +350,52 @@ async function sendGuestMessages(env, today) {
             if (!flags.review_request && today >= pricing.addDays(b.check_out, 1) && today <= pricing.addDays(b.check_out, 5)) {
                 await sendGuestMessage(env, b, 'thanks', { by: 'auto' });
             }
+        });
+    }
+}
+
+// ---------------------------------------------------------------- access codes not loaded yet
+const CODE_ALERT_DAYS = 30; // warn about stays that start within this many days
+const CODE_KIND_LABEL = { checkin: 'check-in info', checkout: 'check-out info' };
+
+/**
+ * Daily: for each upcoming confirmed booking whose check-in / check-out text uses a code placeholder that has no
+ * code for that stay (no monthly schedule row and no single value), email the owner ONCE per booking so the
+ * codes get loaded before the guest message goes out. Names the missing codes only; never any code values.
+ */
+export async function alertMissingCodes(env, today) {
+    const rows = (await env.DB
+        .prepare("SELECT * FROM bookings WHERE status = 'confirmed' AND check_out >= ? AND check_in <= ? ORDER BY check_in")
+        .bind(today, pricing.addDays(today, CODE_ALERT_DAYS))
+        .all()).results || [];
+    const contexts = new Map();
+    for (const b of rows) {
+        await safely(`missing-codes ${b.id}`, async () => {
+            if (!contexts.has(b.property_id)) contexts.set(b.property_id, await loadCodeContext(env, b.property_id));
+            const ctx = contexts.get(b.property_id);
+            const flags = sentFlags(b);
+            const needed = [];
+            if (b.check_in >= today) {
+                const keys = await missingCodes(env, b.property_id, 'checkin', { ...ctx, booking: b });
+                if (keys.length) needed.push(['checkin', keys]);
+            }
+            if (!flags.checkout_reminder) {
+                const keys = await missingCodes(env, b.property_id, 'checkout', { ...ctx, booking: b });
+                if (keys.length) needed.push(['checkout', keys]);
+            }
+            if (!needed.length) return;
+            if (!(await claimDailyJob(env, 'codes-missing', b.id))) return;
+            const property = getProperty(b.property_id);
+            const mail = T.ownerBookingAlert(
+                'Access code not loaded',
+                property,
+                b,
+                'The guest message for this stay needs an access code that is not loaded for the stay dates, so it will not be sent until you add it. Open the Messages page (linked from the setup page) and add the missing code or the monthly codes.',
+                needed.map(([kind, keys]) => [`${CODE_KIND_LABEL[kind]} needs`, missingCodesMessage(keys).replace(/^Add the /, '').replace(/ in Messages first\.$/, '')]),
+                await adminLink(env, null, b.id)
+            );
+            const res = await sendEmail(env, { to: env.OWNER_EMAIL, ...mail });
+            if (!(res && res.ok)) await env.DB.prepare('DELETE FROM job_runs WHERE name = ? AND run_day = ?').bind('codes-missing', b.id).run();
         });
     }
 }

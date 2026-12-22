@@ -1,10 +1,11 @@
-import { getBooking, updateBooking, logEvent, getPropertyMessages, savePropertyMessage, MESSAGE_TEXT_MAX, getPropertyCodes, savePropertyCodes, codeFieldsFor, CODE_VALUE_MAX, listAttachments, getReviewUrl, setSetting, validateReviewUrl, SETTING_REVIEW_URL } from './db.js';
+import { getBooking, updateBooking, logEvent, getPropertyMessages, savePropertyMessage, MESSAGE_TEXT_MAX, getPropertyCodes, getCodeSchedule, savePropertyCodes, codeFieldsFor, CODE_VALUE_MAX, listAttachments, getReviewUrl, setSetting, validateReviewUrl, SETTING_REVIEW_URL } from './db.js';
 import { getProperty, bookableIds } from './properties.js';
 import { checkToken, makeToken, icalLink, adminLink } from './links.js';
 import { cancelPaymentIntent, capturePaymentIntent } from './stripe.js';
 import { sendEmail } from './email.js';
 import { confirmTransferPaid, cancelBookingByOwner, sendConfirmationEmails, notifyBalancePaid, refundCapacity, issueRefund, issueNetRefund, planNetRefund, netRefundWords } from './service.js';
-import { MESSAGE_KINDS, MESSAGE_ORDER, ATTACH_KIND, canSendMessages, cannotSendReason, sendGuestMessage, messageStatus, messageStatusMap, missingCodes, missingCodesMessage } from './guest-messages.js';
+import { MESSAGE_KINDS, MESSAGE_ORDER, ATTACH_KIND, canSendMessages, cannotSendReason, sendGuestMessage, messageStatus, messageStatusMap, missingCodes, missingCodesMessage, loadCodeContext } from './guest-messages.js';
+import { MONTH_SHORT, ymKey, describeMonths, monthsWithoutCode } from './code-schedule.js';
 import { addAttachment, removeAttachment, fmtSize, KIND_LABELS, MAX_UPLOAD_BODY, MAX_FILE_BYTES, MAX_FILES_PER_KIND, MAX_TOTAL_BYTES, ALLOWED_EXTENSIONS } from './attachments.js';
 import { runTestSend, TEST_EMAILS } from './test-emails.js';
 import * as T from './templates.js';
@@ -109,13 +110,12 @@ const MESSAGE_HELP = {
 
 const REVIEW_NOT_SET = 'Google review link not set';
 
-/** { checkin: [keys], checkout: [keys], thanks: [] }: code placeholders the saved text uses that are still empty. */
-async function missingByKind(env, propertyId, stored) {
-    const codes = await getPropertyCodes(env, propertyId);
-    stored = stored || (await getPropertyMessages(env, propertyId));
+/** { checkin: [keys], checkout: [keys], thanks: [] }: code placeholders the saved text uses that have no code for THIS stay. `ctx` = loadCodeContext (reused across rows). */
+async function missingByKind(env, booking, ctx) {
+    ctx = ctx || (await loadCodeContext(env, booking.property_id));
     return {
-        checkin: await missingCodes(env, propertyId, 'checkin', { stored, codes }),
-        checkout: await missingCodes(env, propertyId, 'checkout', { stored, codes }),
+        checkin: await missingCodes(env, booking.property_id, 'checkin', { ...ctx, booking }),
+        checkout: await missingCodes(env, booking.property_id, 'checkout', { ...ctx, booking }),
         thanks: []
     };
 }
@@ -163,7 +163,7 @@ async function render(env, b, token, message, ok) {
     const status = await messageStatus(env, b);
     const stored = await getPropertyMessages(env, b.property_id);
     const configured = { checkin: !!stored.checkin.trim(), checkout: !!stored.checkout.trim() };
-    const missing = await missingByKind(env, b.property_id, stored);
+    const missing = await missingByKind(env, b);
     const reviewSet = !!(await getReviewUrl(env));
     const attached = {};
     const attachRows = await listAttachments(env, b.property_id);
@@ -268,8 +268,8 @@ async function handleBookingsList(env, request, url) {
     const rows = (await env.DB.prepare('SELECT * FROM bookings ORDER BY created_at DESC LIMIT 300').all()).results || [];
     const today = nowIso().slice(0, 10);
     const statuses = await messageStatusMap(env, rows);
-    const missingByProperty = new Map();
-    for (const id of new Set(rows.map((r) => r.property_id))) missingByProperty.set(id, await missingByKind(env, id));
+    const codeContexts = new Map();
+    for (const id of new Set(rows.map((r) => r.property_id))) codeContexts.set(id, await loadCodeContext(env, id));
     const lines = [];
     for (const b of rows) {
         const t = await makeToken(env, 'admin', b.id);
@@ -285,7 +285,7 @@ async function handleBookingsList(env, request, url) {
 <td>${b.payment_method === 'card' ? 'Card' : 'Transfer'}</td>
 <td>${fmtMoney(b.paid_cents)} / ${fmtMoney(b.total_cents)}</td>
 <td>${balance}</td>
-<td style="white-space:nowrap">${listMessagesCell(b, t, statuses.get(b.id), missingByProperty.get(b.property_id))}</td></tr>`);
+<td style="white-space:nowrap">${listMessagesCell(b, t, statuses.get(b.id), await missingByKind(env, b, codeContexts.get(b.property_id)))}</td></tr>`);
     }
     const body = `<div class="card" style="overflow-x:auto"><h1>All bookings (${rows.length})</h1>
 <p style="font-size:14px"><small>Newest first. Click a booking id to open it. Faded rows are not confirmed or already past. Keep this link private.</small> <a href="/admin/messages?k=${encodeURIComponent(key)}">Edit guest messages</a></p>
@@ -299,7 +299,7 @@ ${lines.join('') || '<tr><td colspan="9">No bookings yet.</td></tr>'}</table></d
  * (garage, fitness, pool, Wi-Fi) and the files attached to each message.
  * Key-gated like the bookings list; every POST must carry the same key (hidden field, and for big uploads also the URL).
  */
-function codesBox(env, id, property, codes, stored, key) {
+function codesBox(env, id, property, codes, stored, key, schedule = {}) {
     const fields = codeFieldsFor(id);
     if (!fields.length) return '';
     const usedIn = (k) => [codeKeysUsedBy(stored.checkin, k) ? 'check-in' : '', codeKeysUsedBy(stored.checkout, k) ? 'check-out' : ''].filter(Boolean);
@@ -308,8 +308,11 @@ function codesBox(env, id, property, codes, stored, key) {
             const value = codes.values[f.key] || '';
             const updated = codes.updated[f.key] ? `Last updated ${h(codes.updated[f.key].slice(0, 10))}` : 'Never updated';
             const used = usedIn(f.key);
+            const scheduled = Object.keys(schedule[f.key] || {}).length > 0;
             const warn = value.trim()
                 ? ''
+                : scheduled
+                    ? `<div class="msg-note"><small>No single value. Stays use the monthly schedule; this value is only used for months that are not in it.</small></div>`
                 : used.length
                     ? `<div class="warn">Empty. The ${used.join(' and ')} text uses <code>{${h(f.key)}}</code>, so that message will NOT be sent until you add it.</div>`
                     : `<div class="warn">Empty. Add it before you use <code>{${h(f.key)}}</code> in a message.</div>`;
@@ -322,6 +325,42 @@ function codesBox(env, id, property, codes, stored, key) {
 <small>Type the current values here when they change. Put the placeholder (for example <code>{${h(fields[0].key)}}</code>) in the text above and it is filled in for each guest when the message is sent. A message that uses a placeholder is not sent while its value is empty.</small>
 <form method="post" action="/admin/messages"><input type="hidden" name="k" value="${h(key)}"><input type="hidden" name="property_id" value="${id}"><input type="hidden" name="section" value="codes">
 ${rows}<button>Save codes for ${h(property.title)}</button></form></div>`;
+}
+
+/**
+ * Read-only status per condo: which months of this and next year have a monthly code loaded (never the codes themselves),
+ * plus a warning when the next 60 days have no code for a key the guest messages use. `today` is YYYY-MM-DD (Central).
+ */
+export function codeScheduleStatus(id, codes, stored, schedule, today) {
+    const fields = codeFieldsFor(id).filter((f) => f.rotates);
+    if (!fields.length) return '';
+    const year = Number(today.slice(0, 4));
+    const lines = [];
+    const warns = [];
+    for (const f of fields) {
+        const rows = schedule[f.key] || {};
+        const label = f.short.charAt(0).toUpperCase() + f.short.slice(1);
+        const hasAny = Object.keys(rows).length > 0;
+        if (!hasAny) {
+            lines.push(`${h(label)}: no monthly schedule loaded (the single value above is used)`);
+        } else {
+            const parts = [year, year + 1].map((y) => {
+                const months = [];
+                for (let m = 1; m <= 12; m++) if (rows[ymKey(y, m)]) months.push(m);
+                return `${y}: ${describeMonths(months)}${months.length ? ' loaded' : ''}`;
+            });
+            lines.push(`${h(label)}: ${parts.join('; ')}`);
+        }
+        const used = codeKeysUsedBy(stored.checkin, f.key) || codeKeysUsedBy(stored.checkout, f.key);
+        if (used || hasAny) {
+            const lacking = monthsWithoutCode(codes.values[f.key], rows, today, 60);
+            if (lacking.length) warns.push(`No ${h(f.short)} for ${lacking.map((m) => `${MONTH_SHORT[m.month - 1]} ${m.year}`).join(', ')}`);
+        }
+    }
+    const warn = warns.length
+        ? `<div class="warn">Next 60 days: ${warns.join('; ')}. Guest messages for stays in those months will not be sent until the codes are loaded (see docs/payments/DIRECT-BOOKING.md).</div>`
+        : '';
+    return `<div style="font-size:13px;margin:8px 0"><strong>Monthly codes loaded</strong> (values are never shown here)<br>${lines.join('<br>')}</div>${warn}`;
 }
 
 function codeKeysUsedBy(text, key) {
@@ -467,6 +506,7 @@ ${reviewUrl ? `<small>Saved. The thank-you email shows a "Leave us a Google revi
         const property = getProperty(id);
         const stored = await getPropertyMessages(env, id);
         const codes = await getPropertyCodes(env, id);
+        const schedule = await getCodeSchedule(env, id);
         const attachRows = await listAttachments(env, id);
         const rowsByKind = {};
         for (const r of attachRows) (rowsByKind[r.kind] = rowsByKind[r.kind] || []).push(r);
@@ -484,7 +524,8 @@ ${reviewUrl ? `<small>Saved. The thank-you email shows a "Leave us a Google revi
 <label><strong>Check-out info</strong> (sent the day before check-out, or when you click "Send check-out info")${status('checkout')}
 <textarea name="checkout" rows="12" maxlength="${MESSAGE_TEXT_MAX}">${h(checkoutText)}</textarea></label>
 <button>Save ${h(property.title)}</button></form>
-${codesBox(env, id, property, codes, stored, key)}
+${codesBox(env, id, property, codes, stored, key, schedule)}
+${codeScheduleStatus(id, codes, stored, schedule, todayCentral())}
 ${attachmentsBox(id, rowsByKind, key)}</div>`);
     }
     const body = `${flash ? `<div class="msg ${flashOk ? 'ok' : 'bad'}">${h(flash)}</div>` : ''}

@@ -96,6 +96,17 @@ CREATE TABLE IF NOT EXISTS property_codes (
   PRIMARY KEY (property_id, key)
 );
 
+-- Monthly schedule for rotating codes (pool / fitness at Westlight). A stay uses the row for its check-in month; no row => property_codes value.
+-- D1 only, never in the repo. Load next year with the command pattern in docs/payments/DIRECT-BOOKING.md.
+CREATE TABLE IF NOT EXISTS property_code_schedule (
+  property_id INTEGER NOT NULL,
+  code_key TEXT NOT NULL,              -- same keys as property_codes.key
+  year INTEGER NOT NULL,
+  month INTEGER NOT NULL,              -- 1-12
+  code TEXT NOT NULL,
+  PRIMARY KEY (property_id, code_key, year, month)
+);
+
 -- Small global key/value settings the owner edits on /admin/messages (google_review_url). D1 only, never in the repo.
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,

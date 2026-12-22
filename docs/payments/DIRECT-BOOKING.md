@@ -70,9 +70,41 @@ Global setting `google_review_url` in the D1 table `settings` (`key`, `value`, `
 
 ### Rotating access codes (placeholders)
 
-Garage, fitness, pool and Wi-Fi values change, so they are **not** in the message text. They live in the D1 table `property_codes` (`property_id`, `key`, `value`, `updated_at`; never in the repo) and are typed in the **Current access codes** box under each condo on `/admin/messages` (each field shows its "last updated" date, and a warning while empty). Keys: Twenty First (4) `garage_code` (quarterly), `wifi_network`, `wifi_password`; Westlight (5) `fitness_code`, `pool_code` (monthly). The "how often it changes" note is only a small helper hint in the admin box, never in the guest text. Write `{garage_code}`, `{wifi_network}`, `{wifi_password}`, `{fitness_code}` or `{pool_code}` in the check-in / check-out text; they are filled in (HTML-escaped) when a message is sent. **A message whose text uses a placeholder with an empty value is never sent**: the booking page disables that button and says "Add the pool code in Messages first.", quick-send in the bookings list shows the same note, and the cron skips it quietly (nothing is marked sent, it retries the next day). The generic 7-day pre-arrival email is unaffected.
+Garage, fitness, pool and Wi-Fi values change, so they are **not** in the message text. They live in the D1 table `property_codes` (`property_id`, `key`, `value`, `updated_at`; never in the repo) and are typed in the **Current access codes** box under each condo on `/admin/messages` (each field shows its "last updated" date, and a warning while empty). Keys: Twenty First (4) `garage_code` (quarterly), `wifi_network`, `wifi_password`; Westlight (5) `fitness_code`, `pool_code` (monthly: see the monthly schedule below, the single value is only the fallback). The "how often it changes" note is only a small helper hint in the admin box, never in the guest text. Write `{garage_code}`, `{wifi_network}`, `{wifi_password}`, `{fitness_code}` or `{pool_code}` in the check-in / check-out text; they are filled in (HTML-escaped) when a message is sent. **A message whose text uses a placeholder with an empty value is never sent**: the booking page disables that button and says "Add the pool code in Messages first.", quick-send in the bookings list shows the same note, and the cron skips it quietly (nothing is marked sent, it retries the next day). The generic 7-day pre-arrival email is unaffected.
 
 **Tidewater (Twenty First, property 4) garage / grill code:** `garage_code` is the resort's quarterly guest code. It opens the parking garage **and** the grill-area entry/exit door; every other door needs the guest's wristbands. The Twenty First check-in text (D1) says "Garage and grill-area keypad code: {garage_code} (all other doors need your wristbands)". The code was set in D1 on 2026-12-21 for **Q1 2027** (the value is never written in the repo or docs). It changes every quarter: **the next update is due before April 1, 2027** (then before each quarter start: July 1, Oct 1, Jan 1). Update it in the **Current access codes** box on `/admin/messages` (it shows "Last updated"), or the check-in email keeps sending the old code.
+
+### Monthly code schedule (Westlight pool / B lobby and fitness)
+
+Some codes change every month, so the Worker keeps a schedule in the D1 table `property_code_schedule` (`property_id`, `code_key`, `year`, `month`, `code`; primary key on the first four; migration `worker/migrations/006-code-schedule.sql`, also in `schema.sql`). The values live **only in remote D1**, never in the repo, tests, docs, commit messages or logs. Westlight (property 5) has a row per month for `pool_code` (the "Pool and B lobby" code) and `fitness_code`; the 2027 months were loaded on 2026-12-22 (24 rows).
+
+How a code is chosen for a stay (same for any property and any code key, in the guest emails and in the owner test copies):
+
+| Situation | What the guest sees |
+| --- | --- |
+| The key has a row for the **check-in** month | That month's code |
+| The stay has a night in a later month whose code differs (a night on or after the 1st; the check-out day does not count) | `1111 (changes to 2222 on February 1)`; with 3+ months `1111 (changes to 2222 on February 1, then to 3333 on March 1)`; across New Year the year is added (`January 1, 2028`). A month with the same code as the one before is not mentioned |
+| No row for the check-in month | The single value in `property_codes` (the **Current access codes** box) |
+| No row and no single value (also: the check-in month is scheduled but a later month of the stay is not) | **Not sent**: the booking-page button is disabled and says "Add the pool code in Messages first.", the cron skips check-out, and test copies show `[CODE NOT SET YET]` |
+
+Owner visibility: `/admin/messages` shows, under each condo's access-code box, a read-only line per rotating code such as "Pool code: 2026: none; 2027: Jan-Dec loaded" (months only, never values), plus a warning when any month in the next 60 days has no code (no row and no single value). The daily job (after 9:00 Central) also emails the owner **once per booking** ("Access code not loaded") when a confirmed stay that starts within 30 days has a check-in or check-out text that needs a code with no value for those dates. It names the missing code only.
+
+**Loading next year's codes** (from `worker/`; use a temp file outside the repo and delete it afterwards; the `0000` values below are placeholders, type the real ones only in the temp file):
+
+```
+$sql = Join-Path $env:TEMP 'saf-codes-next-year.sql'
+# Put the real SQL in $sql (INSERT OR REPLACE ... one row per property/key/month), for example:
+#   INSERT OR REPLACE INTO property_code_schedule (property_id, code_key, year, month, code) VALUES
+#   (5,'pool_code',2028,1,'0000'),(5,'fitness_code',2028,1,'0000'),
+#   (5,'pool_code',2028,2,'0000'),(5,'fitness_code',2028,2,'0000');   -- ...and so on for all 12 months
+npx wrangler d1 execute stayatflorida-bookings --remote --file="$sql"
+Remove-Item $sql -Force
+npx wrangler d1 execute stayatflorida-bookings --remote --command "SELECT year, COUNT(*) AS n FROM property_code_schedule WHERE property_id = 5 GROUP BY year"
+```
+
+`INSERT OR REPLACE` also fixes a single month later. Expect 24 rows per year for Westlight (12 months, pool and fitness). The count query shows numbers only. Never put the SQL file inside the repo and never paste real codes into a command line, a commit message or a log. Load the new year before **December 1** so December stays that cross into January resolve; the `/admin/messages` line shows when it is missing.
+
+**Tidewater (Twenty First, property 4)** has no monthly schedule: its quarterly `garage_code` still uses the single value in `property_codes` (see above), which is also the fallback for any month without a schedule row.
 
 ### Attachments
 
@@ -89,6 +121,7 @@ npx wrangler d1 execute stayatflorida-bookings --remote --file=migrations/002-pr
 npx wrangler d1 execute stayatflorida-bookings --remote --file=migrations/003-property-codes.sql
 npx wrangler d1 execute stayatflorida-bookings --remote --file=migrations/004-message-attachments.sql
 npx wrangler d1 execute stayatflorida-bookings --remote --file=migrations/005-settings.sql
+npx wrangler d1 execute stayatflorida-bookings --remote --file=migrations/006-code-schedule.sql
 ```
 
 ## Known limits / things to confirm

@@ -1,9 +1,10 @@
 // Owner-triggered (admin buttons) and automatic (cron) guest messages: check-in info, check-out info, thank-you.
 import { getProperty } from './properties.js';
-import { getPropertyMessages, getPropertyCodes, listAttachments, logEvent, markSent, sentFlags, claimDailyJob, codeShortName, getReviewUrl } from './db.js';
+import { getPropertyMessages, getPropertyCodes, getCodeSchedule, listAttachments, logEvent, markSent, sentFlags, claimDailyJob, codeShortName, getReviewUrl } from './db.js';
 import { sendEmail } from './email.js';
 import * as T from './templates.js';
 import { safeJsonParse, base64FromBytes } from './util.js';
+import { resolveBookingCodes } from './code-schedule.js';
 
 /** kind -> the cron flag that keeps the automatic email from sending the same message again. */
 export const MESSAGE_KINDS = {
@@ -34,12 +35,39 @@ export function cannotSendReason(booking) {
     return `Only confirmed bookings can be messaged (this one is "${booking.status}").`;
 }
 
-/** Code placeholders the stored text of this kind uses whose value is still empty. Thank-you has no stored text. */
-export async function missingCodes(env, propertyId, kind, { stored, codes } = {}) {
+/** Everything needed to turn code placeholders into text for a stay: saved text, single values, monthly schedule. */
+export async function loadCodeContext(env, propertyId) {
+    return {
+        stored: await getPropertyMessages(env, propertyId),
+        codes: await getPropertyCodes(env, propertyId),
+        schedule: await getCodeSchedule(env, propertyId)
+    };
+}
+
+/**
+ * Code text for one stay, from a context loaded by loadCodeContext: { values: {key: text}, missing: [keys] }.
+ * A key with schedule rows uses the CHECK-IN month's row and shows "(changes to X on <month> 1)" when a later
+ * month of the stay has a different code. No row => the single value in property_codes. Neither => missing.
+ */
+export function resolveCodesFor(ctx, booking) {
+    return resolveBookingCodes(ctx.codes.values, ctx.schedule, booking);
+}
+
+/**
+ * Code placeholders the stored text of this kind uses that have no usable value. Thank-you has no stored text.
+ * With `booking` the check is for that stay (monthly schedule, then the single value); without it only the single value counts.
+ */
+export async function missingCodes(env, propertyId, kind, { stored, codes, schedule, booking } = {}) {
     if (kind !== 'checkin' && kind !== 'checkout') return [];
-    const s = stored || (await getPropertyMessages(env, propertyId));
-    const c = codes || (await getPropertyCodes(env, propertyId));
-    return T.codeKeysUsed(s[kind]).filter((k) => !String(c.values[k] || '').trim());
+    const ctx = {
+        stored: stored || (await getPropertyMessages(env, propertyId)),
+        codes: codes || (await getPropertyCodes(env, propertyId)),
+        schedule: schedule || (booking ? await getCodeSchedule(env, propertyId) : {})
+    };
+    const used = T.codeKeysUsed(ctx.stored[kind]);
+    if (!booking) return used.filter((k) => !String(ctx.codes.values[k] || '').trim());
+    const missing = resolveCodesFor(ctx, booking).missing;
+    return used.filter((k) => missing.includes(k) || !(k in ctx.codes.values || k in ctx.schedule));
 }
 
 /** "Add the pool code in Messages first." */
@@ -57,8 +85,9 @@ export async function buildGuestMessage(env, booking, kind, personalNote, { test
         const saved = await getReviewUrl(env);
         return T.guestThankYou(property, booking, saved || (testMode ? TEST_FAKE_REVIEW_URL : ''));
     }
-    const stored = await getPropertyMessages(env, booking.property_id);
-    const codes = { ...(await getPropertyCodes(env, booking.property_id)).values };
+    const ctx = await loadCodeContext(env, booking.property_id);
+    const stored = ctx.stored;
+    const codes = { ...resolveCodesFor(ctx, booking).values };
     if (testMode) {
         // TEST COPIES ONLY (owner's own inbox): an empty code shows a visible marker so the email can be previewed.
         // Real sends never come here with testMode; they refuse while a code is empty (see sendGuestMessage).
@@ -104,7 +133,7 @@ export async function sendGuestMessage(env, booking, kind, { personalNote = '', 
     if (!MESSAGE_KINDS[kind]) return { ok: false, message: 'Unknown message.' };
     if (!canSendMessages(booking)) return { ok: false, message: cannotSendReason(booking) };
 
-    const missing = await missingCodes(env, booking.property_id, kind);
+    const missing = await missingCodes(env, booking.property_id, kind, { booking });
     if (missing.length) return { ok: false, missingCodes: missing, message: missingCodesMessage(missing) };
 
     let claimName = null;

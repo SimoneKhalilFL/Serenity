@@ -1,4 +1,5 @@
 import { nowIso, safeJsonParse } from './util.js';
+import { ymKey } from './code-schedule.js';
 
 export async function getBooking(env, id) {
     return env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(id).first();
@@ -106,13 +107,13 @@ export async function savePropertyMessage(env, propertyId, kind, body) {
 /** Code placeholders per condo, in editor order. The values are typed by the owner on /admin/messages. */
 export const CODE_FIELDS = {
     4: [
-        { key: 'garage_code', label: 'Parking garage code', hint: 'changes quarterly', short: 'garage code' },
+        { key: 'garage_code', label: 'Parking garage code', hint: 'changes quarterly', short: 'garage code', rotates: true },
         { key: 'wifi_network', label: 'Wi-Fi network name', short: 'Wi-Fi network' },
         { key: 'wifi_password', label: 'Wi-Fi password', short: 'Wi-Fi password' }
     ],
     5: [
-        { key: 'fitness_code', label: 'Fitness center code', hint: 'changes monthly', short: 'fitness code' },
-        { key: 'pool_code', label: 'Pool code', hint: 'changes monthly', short: 'pool code' }
+        { key: 'fitness_code', label: 'Fitness center code', hint: 'changes monthly', short: 'fitness code', rotates: true },
+        { key: 'pool_code', label: 'Pool and B lobby code', hint: 'changes monthly', short: 'pool code', rotates: true }
     ]
 };
 export const CODE_VALUE_MAX = 200;
@@ -141,6 +142,24 @@ export async function getPropertyCodes(env, propertyId) {
         }
     } catch (e) {
         console.error('property_codes unavailable', e && e.message);
+    }
+    return out;
+}
+
+/**
+ * Monthly code schedule for one condo: { key: { 'YYYY-MM': code } } (rows with an empty code are left out).
+ * Missing table => empty, so older databases keep working with the single values in property_codes.
+ */
+export async function getCodeSchedule(env, propertyId) {
+    const out = {};
+    try {
+        const rows = (await env.DB.prepare('SELECT code_key, year, month, code FROM property_code_schedule WHERE property_id = ?').bind(Number(propertyId)).all()).results || [];
+        for (const r of rows) {
+            if (!String(r.code || '').trim()) continue;
+            (out[r.code_key] = out[r.code_key] || {})[ymKey(r.year, r.month)] = String(r.code).trim();
+        }
+    } catch (e) {
+        console.error('property_code_schedule unavailable', e && e.message);
     }
     return out;
 }
