@@ -67,8 +67,8 @@ describe('worker API flows (in-memory D1, fake Stripe/Resend/OTA)', { skip: SKIP
             assert.equal(b.quote.transfer.totalCents, exp.transfer.totalCents);
             assert.ok(b.quote.card.totalCents > b.quote.transfer.totalCents);
             assert.equal(b.quote.nights, 3);
-            // 3 nights x $200 + $100 uplift (property 4)
-            assert.equal(b.quote.transfer.nightlyCents, 70000);
+            // 3 nights x $200, no uplift (property 4)
+            assert.equal(b.quote.transfer.nightlyCents, 60000);
             // inside the 60-day window => pay in full
             assert.equal(b.quote.scheduleCard.full, true);
         });

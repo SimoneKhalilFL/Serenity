@@ -32,6 +32,14 @@ const ROOT = path.join(__dirname, '..');
 const DATA_DIR = path.join(ROOT, 'data');
 const PRICELABS_PRICES_URL = 'https://api.pricelabs.co/v1/listing_prices';
 
+/**
+ * Direct (transfer) nightly = VRBO daily rate minus VRBO's 3% host fee (owner
+ * directive 2026-12-23). Direct sells no VRBO fee, so the owner nets the same as
+ * VRBO. The card price adds 3% back (shared/booking-pricing.js CARD_UPLIFT), so
+ * card nightly is about equal to the VRBO daily rate.
+ */
+const DIRECT_RATE_FACTOR = 0.97;
+
 function loadConfig() {
     const raw = process.env.PRICELABS_FEEDS_JSON;
     if (raw && raw.trim()) {
@@ -73,11 +81,11 @@ function pickNightlyPrice(row) {
     if (!row || typeof row !== 'object') return null;
     const price = row.price;
     if (typeof price === 'number' && Number.isFinite(price) && price > 0) {
-        return Math.round(price);
+        return Math.round(price * DIRECT_RATE_FACTOR);
     }
     const user = row.user_price;
     if (typeof user === 'number' && Number.isFinite(user) && user > 0) {
-        return Math.round(user);
+        return Math.round(user * DIRECT_RATE_FACTOR);
     }
     return null;
 }
@@ -187,6 +195,7 @@ async function main() {
                 generatedAt: new Date().toISOString(),
                 currency: currency || 'USD',
                 source: 'pricelabs',
+                directRateFactor: DIRECT_RATE_FACTOR,
                 prices,
                 minStay: minStay || {}
             });

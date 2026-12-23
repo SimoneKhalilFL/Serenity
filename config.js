@@ -354,7 +354,8 @@ You're a short drive — or an easy walk — from the best of Panama City Beach:
         // renderPriceCalculator — call `applyExtendedStayUplift()` so the calculator,
         // the email preview, and the emailed request all agree. Impact table for
         // TW2111 stays: 1-night -$56 · 2-night -$56 · 3-night +$56 · 7-night +$56.
-        extendedStayUplift: { thresholdNights: 3, amount: 100 },
+        // Owner directive 2026-12-23: uplift removed (amount 0). Direct = VRBO daily rate x 0.97.
+        extendedStayUplift: { thresholdNights: 3, amount: 0 },
         taxRate: 0.12,
         refundableDamageDeposit: 300,
         featured: false,
@@ -900,7 +901,8 @@ Whether you're planning a family beach vacation, a relaxing couples' getaway, or
         // exceeds `thresholdNights`. Baked into the price calculator's "Nightly Rate" row
         // (no separate line item) per owner directive 2026-07-06 (afternoon pass). Same
         // policy as TW2111 — see the TW2111 property record for the full comment.
-        extendedStayUplift: { thresholdNights: 3, amount: 50 },
+        // Owner directive 2026-12-23: uplift removed (amount 0).
+        extendedStayUplift: { thresholdNights: 3, amount: 0 },
         taxRate: 0.12,
         refundableDamageDeposit: 300,
         featured: false,

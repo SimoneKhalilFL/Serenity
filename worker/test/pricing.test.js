@@ -17,9 +17,9 @@ describe('pricing: card vs transfer', () => {
     const prices = flatPrices('2027-02-01', 30, 250);
     const q = pricing.computeQuote({ property: P4, prices, checkIn: '2027-02-10', checkOut: '2027-02-14', today: TODAY });
 
-    test('transfer = nightly + uplift + cleaning, tax 12%', () => {
-        // 4 nights x 250 = 1000 + uplift 100 (>= 3 nights) = 1100
-        assert.equal(q.transfer.nightlyCents, 110000);
+    test('transfer = nightly + cleaning, tax 12% (no extended-stay uplift)', () => {
+        // 4 nights x 250 = 1000 (uplift removed 2026-12-23)
+        assert.equal(q.transfer.nightlyCents, 100000);
         assert.equal(q.transfer.cleaningCents, Math.round(P4.cleaningFee * 100));
         assert.equal(q.transfer.subtotalCents, q.transfer.nightlyCents + q.transfer.cleaningCents);
         assert.equal(q.transfer.taxCents, Math.round(q.transfer.subtotalCents * 0.12));
@@ -56,10 +56,16 @@ describe('pricing: card vs transfer', () => {
 
 describe('pricing: extended-stay uplift matches config', () => {
     test('config values', () => {
-        assert.deepEqual({ ...P4.extendedStayUplift }, { thresholdNights: 3, amount: 100 });
-        assert.deepEqual({ ...P5.extendedStayUplift }, { thresholdNights: 3, amount: 50 });
+        assert.deepEqual({ ...P4.extendedStayUplift }, { thresholdNights: 3, amount: 0 });
+        assert.deepEqual({ ...P5.extendedStayUplift }, { thresholdNights: 3, amount: 0 });
     });
-    for (const [prop, uplift] of [[P4, 100], [P5, 50]]) {
+    test('uplift mechanism still works when an amount is configured', () => {
+        const prop = { ...P4, extendedStayUplift: { thresholdNights: 3, amount: 100 } };
+        const prices = flatPrices('2027-03-01', 20, 200);
+        const three = pricing.computeQuote({ property: prop, prices, checkIn: '2027-03-01', checkOut: '2027-03-04', today: TODAY });
+        assert.equal(three.transfer.nightlyCents, (3 * 200 + 100) * 100);
+    });
+    for (const [prop, uplift] of [[P4, 0], [P5, 0]]) {
         test(`property ${prop.id}: uplift $${uplift} at 3+ nights only`, () => {
             const prices = flatPrices('2027-03-01', 20, 200);
             const two = pricing.computeQuote({ property: prop, prices, checkIn: '2027-03-01', checkOut: '2027-03-03', today: TODAY });
