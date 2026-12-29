@@ -153,6 +153,15 @@ export function makeHarness(overrides = {}) {
             return json({ id: `em_${h.emails.length}` });
         }
 
+        // --- Resend batch (marketing sends): every message is captured like a single send, tagged with batch: true
+        if (url === 'https://api.resend.com/emails/batch') {
+            const list = JSON.parse(init.body);
+            if (h.resendFails) return json({ message: 'boom' }, 500);
+            for (const m of list) h.emails.push({ ...m, batch: true });
+            h.batches = (h.batches || 0) + 1;
+            return json({ data: list.map((_, i) => ({ id: `emb_${h.emails.length}_${i}` })) });
+        }
+
         // --- Stripe
         if (url.startsWith('https://api.stripe.com/v1')) {
             const u = new URL(url);

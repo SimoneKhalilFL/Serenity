@@ -3178,6 +3178,119 @@ a.reviews-cta-btn:focus-visible {
     margin-bottom: 1rem;
 }
 
+/* Footer email sign-up (subscribe.js) */
+.footer-subscribe {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(280px, 1.4fr);
+    gap: 1.5rem;
+    align-items: center;
+    padding: 1.5rem 0 2rem;
+    margin-bottom: 1.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.footer-subscribe[hidden] {
+    display: none;
+}
+
+.footer-subscribe h4 {
+    color: white;
+    margin: 0 0 0.35rem;
+}
+
+.footer-subscribe p {
+    color: rgba(255, 255, 255, 0.7);
+    line-height: 1.6;
+    margin: 0;
+}
+
+.subscribe-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.subscribe-form input[type="email"] {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.6rem 0.9rem;
+    font-size: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.95);
+    color: #1d2b2f;
+}
+
+.subscribe-form button[type="submit"] {
+    min-height: 44px;
+    padding: 0.6rem 1.25rem;
+    font-size: 1rem;
+    font-weight: 600;
+    border: 0;
+    border-radius: 8px;
+    background: var(--primary-color);
+    color: #fff;
+    cursor: pointer;
+}
+
+.subscribe-form button[type="submit"]:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.subscribe-form .subscribe-note {
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+}
+
+.subscribe-form .subscribe-note a {
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: underline;
+}
+
+.subscribe-form .subscribe-msg {
+    min-height: 1.4em;
+    margin-top: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.subscribe-form .subscribe-ok {
+    color: #7ee2a8;
+}
+
+.subscribe-form .subscribe-err {
+    color: #ffb4b4;
+}
+
+/* Honeypot: off-screen for people, still a normal field for bots. */
+.subscribe-hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.sr-only-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+    .footer-subscribe {
+        grid-template-columns: 1fr;
+    }
+
+    .subscribe-row {
+        flex-direction: column;
+    }
+}
+
 .footer-bottom {
     padding-top: 2rem;
     border-top: 1px solid rgba(255, 255, 255, 0.1);

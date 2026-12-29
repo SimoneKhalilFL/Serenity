@@ -703,3 +703,69 @@ export function ownerTaxReport(monthLabel, lines, totals) {
     const text = lines.map((l) => `${l.id} ${l.condo} ${l.stay} taxable ${fmtMoney(l.subtotal)} state ${fmtMoney(l.state)} local ${fmtMoney(l.local)} county ${fmtMoney(l.county)}`).join('\n') || 'No direct bookings.';
     return { subject: `Tax report ${monthLabel} (direct bookings)`, html, text };
 }
+
+// ------------------------------ marketing emails (specials list) ------------------------------
+
+const SITE = 'https://stayatflorida.com';
+
+/** Footer for every marketing email: why they got it, one-click unsubscribe, and the sender's postal address (CAN-SPAM). */
+function marketingFooter(unsubUrl, address) {
+    const addr = String(address || '').replace(/\r\n?/g, '\n').trim();
+    const addrHtml = addr ? `<br>${h(addr).replace(/\n/g, '<br>')}` : '';
+    return `You are getting this because you signed up for specials at stayatflorida.com.<br><a href="${h(unsubUrl)}" style="color:#6b7478">Unsubscribe</a> any time.<br>Questions? Call or text Simone at ${PHONE}.${addrHtml}`;
+}
+
+function marketingFooterText(unsubUrl, address) {
+    const addr = String(address || '').replace(/\r\n?/g, '\n').trim();
+    return ['--', 'You are getting this because you signed up for specials at stayatflorida.com.', `Unsubscribe: ${unsubUrl}`, `Questions? Call or text Simone at ${PHONE}.`, addr].filter(Boolean).join('\n');
+}
+
+/** Owner's plain text to safe HTML: blank line = new paragraph, single newline = line break, https links become links. */
+export function marketingBodyHtml(text) {
+    const clean = String(text == null ? '' : text).replace(/\r\n?/g, '\n').trim();
+    if (!clean) return '';
+    return clean
+        .split(/\n{2,}/)
+        .map((para) => {
+            const safe = h(para).replace(/(https:\/\/[^\s<]+)/g, (m) => {
+                const trail = /[.,;:!?)]+$/.exec(m);
+                const url = trail ? m.slice(0, m.length - trail[0].length) : m;
+                return `<a href="${url}" style="color:#2f7f86">${url}</a>${trail ? trail[0] : ''}`;
+            });
+            return p(safe.replace(/\n/g, '<br>'));
+        })
+        .join('');
+}
+
+/** Headers that give mail clients a one-click unsubscribe button (RFC 8058). */
+export function unsubscribeHeaders(unsubUrl) {
+    return { 'List-Unsubscribe': `<${unsubUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' };
+}
+
+/** Sent once when someone joins the specials list. */
+export function subscriberWelcome(unsubUrl, address) {
+    const html = layout(
+        'You are on the list',
+        p('Thank you for signing up. We will email you now and then when we have specials, open dates, or news from our Florida Gulf Coast condos. No spam, and you can unsubscribe at any time.') +
+            p('When you are ready to plan a stay, booking direct with the owner is the best price.') +
+            button('See our condos', `${SITE}/#properties`),
+        marketingFooter(unsubUrl, address)
+    );
+    return {
+        subject: 'You are on the StayAtFlorida specials list',
+        html,
+        text: `Thank you for signing up. We will email you now and then when we have specials, open dates, or news from our Florida Gulf Coast condos. No spam, and you can unsubscribe at any time.\n\nSee our condos: ${SITE}/#properties\n\n${marketingFooterText(unsubUrl, address)}`,
+        headers: unsubscribeHeaders(unsubUrl)
+    };
+}
+
+/** A specials email written by the owner on /admin/subscribers. */
+export function specialsBroadcast(subject, body, unsubUrl, address) {
+    const html = layout(String(subject || '').trim(), marketingBodyHtml(body) + button('Book direct and save', SITE), marketingFooter(unsubUrl, address));
+    return {
+        subject: String(subject || '').trim(),
+        html,
+        text: `${String(body || '').trim()}\n\nBook direct: ${SITE}\n\n${marketingFooterText(unsubUrl, address)}`,
+        headers: unsubscribeHeaders(unsubUrl)
+    };
+}

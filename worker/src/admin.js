@@ -8,6 +8,7 @@ import { MESSAGE_KINDS, MESSAGE_ORDER, ATTACH_KIND, canSendMessages, cannotSendR
 import { MONTH_SHORT, ymKey, describeMonths, monthsWithoutCode } from './code-schedule.js';
 import { addAttachment, removeAttachment, fmtSize, KIND_LABELS, MAX_UPLOAD_BODY, MAX_FILE_BYTES, MAX_FILES_PER_KIND, MAX_TOTAL_BYTES, ALLOWED_EXTENSIONS } from './attachments.js';
 import { runTestSend, TEST_EMAILS } from './test-emails.js';
+import { subscriberCounts, listSubscribers, subscribersCsv, getMailAddress, saveMailAddress, sendBroadcast, sendBroadcastTest, maxPerSend, ADDRESS_MAX } from './subscribers.js';
 import * as T from './templates.js';
 import { htmlResponse, escapeHtml as h, fmtMoney, fmtDateLong, safeJsonParse, nowIso, pricing, todayCentral } from './util.js';
 
@@ -224,7 +225,7 @@ async function handleSetup(env, request, url) {
     for (const id of bookableIds()) {
         items.push(`<tr><td>${h(getProperty(id).title)}</td><td style="word-break:break-all"><code>${h(await icalLink(env, request, id))}</code></td></tr>`);
     }
-    const body = `<div class="card"><p style="margin:0;font-size:14px"><a href="/admin/bookings?k=${encodeURIComponent(key)}">View all bookings</a> &nbsp;|&nbsp; <a href="/admin/messages?k=${encodeURIComponent(key)}">Edit guest messages (check-in / check-out text)</a></p></div>
+    const body = `<div class="card"><p style="margin:0;font-size:14px"><a href="/admin/bookings?k=${encodeURIComponent(key)}">View all bookings</a> &nbsp;|&nbsp; <a href="/admin/messages?k=${encodeURIComponent(key)}">Edit guest messages (check-in / check-out text)</a> &nbsp;|&nbsp; <a href="/admin/subscribers?k=${encodeURIComponent(key)}">Specials email list</a></p></div>
 <div class="card"><h1>Direct-booking calendar feeds</h1>
 <p style="font-size:14px">Paste each URL once into that condo's calendar import on Airbnb, VRBO and Booking.com ("Import calendar"). These feeds contain only bookings made on your own site. Keep them private.</p>
 <table>${items.join('')}</table></div>
@@ -288,7 +289,7 @@ async function handleBookingsList(env, request, url) {
 <td style="white-space:nowrap">${listMessagesCell(b, t, statuses.get(b.id), await missingByKind(env, b, codeContexts.get(b.property_id)))}</td></tr>`);
     }
     const body = `<div class="card" style="overflow-x:auto"><h1>All bookings (${rows.length})</h1>
-<p style="font-size:14px"><small>Newest first. Click a booking id to open it. Faded rows are not confirmed or already past. Keep this link private.</small> <a href="/admin/messages?k=${encodeURIComponent(key)}">Edit guest messages</a></p>
+<p style="font-size:14px"><small>Newest first. Click a booking id to open it. Faded rows are not confirmed or already past. Keep this link private.</small> <a href="/admin/messages?k=${encodeURIComponent(key)}">Edit guest messages</a> &nbsp;|&nbsp; <a href="/admin/subscribers?k=${encodeURIComponent(key)}">Specials email list</a></p>
 <table class="list"><tr><td><strong>Booking</strong></td><td><strong>Condo</strong></td><td><strong>Guest</strong></td><td><strong>Dates</strong></td><td><strong>Status</strong></td><td><strong>Method</strong></td><td><strong>Paid / total</strong></td><td><strong>Balance</strong></td><td><strong>Messages</strong></td></tr>
 ${lines.join('') || '<tr><td colspan="9">No bookings yet.</td></tr>'}</table></div>`;
     return htmlResponse(page('Bookings', body).replace('max-width:680px', 'max-width:1100px'));
@@ -543,6 +544,96 @@ ${cards.join('')}`;
     return htmlResponse(page('Guest messages', body));
 }
 
+/**
+ * Specials email list: counts, CSV export, mailing address (required in every marketing email), compose + send.
+ * Key-gated like the other owner pages; every POST carries the key in a hidden field.
+ */
+async function handleSubscribersAdmin(env, request, url) {
+    let key = url.searchParams.get('k') || '';
+    let form = null;
+    if (request.method === 'POST') {
+        form = await request.formData();
+        key = String(form.get('k') || key);
+    }
+    if (!env.ADMIN_SETUP_KEY || !(await timingEqualAsync(env.ADMIN_SETUP_KEY, key))) {
+        return htmlResponse(page('Not valid', '<div class="card">This link is not valid.</div>'), 403);
+    }
+    if (request.method === 'GET' && url.searchParams.get('format') === 'csv') {
+        return new Response(await subscribersCsv(env), {
+            headers: {
+                'Content-Type': 'text/csv; charset=utf-8',
+                'Content-Disposition': 'attachment; filename="stayatflorida-subscribers.csv"',
+                'Cache-Control': 'no-store',
+                'X-Robots-Tag': 'noindex, nofollow'
+            }
+        });
+    }
+
+    let flash = '';
+    let flashOk = true;
+    let subject = '';
+    let body = '';
+    let campaign = crypto.randomUUID();
+    if (form) {
+        const section = String(form.get('section') || '');
+        subject = String(form.get('subject') || '');
+        body = String(form.get('body') || '');
+        campaign = String(form.get('campaign') || '') || campaign;
+        if (section === 'address') {
+            const r = await saveMailAddress(env, form.get('address'));
+            flash = r.ok ? (r.value ? 'Saved your mailing address. It now appears at the bottom of every marketing email.' : 'Removed your mailing address. Sending to the list is blocked until you add one.') : `${r.message} Nothing was saved.`;
+            flashOk = r.ok;
+        } else if (section === 'test') {
+            const r = await sendBroadcastTest(env, request, subject, body);
+            flash = r.message;
+            flashOk = r.ok;
+        } else if (section === 'send') {
+            const r = await sendBroadcast(env, request, { subject, body, campaign });
+            flash = r.message;
+            flashOk = r.ok;
+            if (r.ok && !r.remaining) {
+                // Finished: the next email starts a fresh campaign with an empty draft.
+                subject = '';
+                body = '';
+                campaign = crypto.randomUUID();
+            }
+        }
+    }
+
+    const counts = await subscriberCounts(env);
+    const rows = await listSubscribers(env, 500);
+    const address = await getMailAddress(env);
+    const kq = encodeURIComponent(key);
+    const perSend = maxPerSend(env);
+    const lines = rows
+        .map(
+            (r) =>
+                `<tr${r.status === 'active' ? '' : ' style="opacity:.55"'}><td>${h(r.email)}</td><td>${h(r.status)}</td><td>${h(r.source || '')}</td><td style="white-space:nowrap">${h(String(r.created_at || '').slice(0, 10))}</td><td style="white-space:nowrap">${h(String(r.last_sent_at || '').slice(0, 10) || '-')}</td></tr>`
+        )
+        .join('');
+    const pageBody = `${flash ? `<div class="msg ${flashOk ? 'ok' : 'bad'}">${h(flash)}</div>` : ''}
+<div class="card"><h1>Specials email list</h1>
+<p style="font-size:14px;margin:0 0 8px"><strong>${counts.active}</strong> active &nbsp;|&nbsp; ${counts.unsubscribed} unsubscribed &nbsp;|&nbsp; ${counts.total} total</p>
+<p style="font-size:14px;margin:0"><a href="/admin/subscribers?k=${kq}&format=csv">Download CSV</a> &nbsp;|&nbsp; <a href="/admin/bookings?k=${kq}">All bookings</a> &nbsp;|&nbsp; <a href="/admin/messages?k=${kq}">Guest messages</a></p>
+<p style="font-size:13px;margin:8px 0 0"><small>Guests join by typing their email into the box at the bottom of the site. People who only booked are not added. Every email carries an unsubscribe link and your mailing address.</small></p></div>
+<div class="card"><h2>Your mailing address</h2>
+<p style="font-size:13px;margin:0 0 6px"><small>Required by law (CAN-SPAM) at the bottom of every marketing email. A street address or a P.O. box both work. Sending to the list stays blocked until this is saved.</small></p>
+<form method="post" action="/admin/subscribers"><input type="hidden" name="k" value="${h(key)}"><input type="hidden" name="section" value="address">
+<textarea name="address" rows="3" maxlength="${ADDRESS_MAX}" placeholder="StayAtFlorida&#10;123 Example St&#10;City, FL 00000">${h(address)}</textarea>
+<input type="hidden" name="subject" value="${h(subject)}"><input type="hidden" name="body" value="${h(body)}"><input type="hidden" name="campaign" value="${h(campaign)}">
+<button>Save address</button></form></div>
+<div class="card"><h2>Write a specials email</h2>
+<form method="post" action="/admin/subscribers" id="compose"><input type="hidden" name="k" value="${h(key)}"><input type="hidden" name="campaign" value="${h(campaign)}">
+<label style="font-size:14px">Subject<input type="text" name="subject" maxlength="150" value="${h(subject)}" placeholder="Fall special: 10% off Gulf-front stays"></label>
+<label style="font-size:14px">Message<textarea name="body" rows="10" maxlength="8000" placeholder="Write like a normal email. A blank line starts a new paragraph. Web addresses (https://...) become links.">${h(body)}</textarea></label>
+<p style="font-size:13px;margin:0 0 10px"><small>Every email gets a "Book direct and save" button, an unsubscribe link and your mailing address. Up to ${perSend} go out per Send; if the list is bigger, press Send again to continue (nobody gets it twice).</small></p>
+<button name="section" value="test">Send me a test</button>
+<button name="section" value="send" class="danger" onclick="return confirm('Send this email to ${Math.min(counts.active, perSend)} subscriber(s) now? This cannot be undone.')"${counts.active ? '' : ' disabled'}>Send to subscribers</button></form></div>
+<div class="card" style="overflow-x:auto"><h2>Subscribers${rows.length < counts.total ? ` (latest ${rows.length} of ${counts.total})` : ''}</h2>
+<table><tr><td><strong>Email</strong></td><td><strong>Status</strong></td><td><strong>From</strong></td><td><strong>Joined</strong></td><td><strong>Last emailed</strong></td></tr>${lines || '<tr><td colspan="5">Nobody has signed up yet.</td></tr>'}</table></div>`;
+    return htmlResponse(page('Specials list', pageBody));
+}
+
 async function timingEqualAsync(a, b) {
     const x = await makeToken({ LINK_SECRET: 'cmp' }, 'cmp', String(a));
     const y = await makeToken({ LINK_SECRET: 'cmp' }, 'cmp', String(b));
@@ -553,6 +644,7 @@ export async function handleAdmin(env, request, url) {
     if (url.pathname === '/admin/setup') return handleSetup(env, request, url);
     if (url.pathname === '/admin/bookings') return handleBookingsList(env, request, url);
     if (url.pathname === '/admin/messages') return handleMessagesEditor(env, request, url);
+    if (url.pathname === '/admin/subscribers') return handleSubscribersAdmin(env, request, url);
     const m = /^\/admin\/b\/([A-Z0-9-]+)$/.exec(url.pathname);
     if (!m) return htmlResponse(page('Not found', '<div class="card">Not found.</div>'), 404);
     const id = m[1];

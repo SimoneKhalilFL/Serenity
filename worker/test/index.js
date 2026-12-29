@@ -11,3 +11,4 @@ import './owner-fee.test.js';
 import './owner-events.test.js';
 import './client.test.js';
 import './code-schedule.test.js';
+import './subscribers.test.js';

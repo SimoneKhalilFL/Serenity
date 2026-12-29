@@ -106,11 +106,27 @@
 
     <footer class="footer">
         <div class="container">
-            <div class="footer-bottom">
+            <div class="footer-subscribe" data-subscribe="footer-terms">
+                <div>
+                    <h4>Get our specials</h4>
+                    <p>Be the first to hear about special offers and open dates. No spam, unsubscribe any time.</p>
+                </div>
+                <form class="subscribe-form" novalidate>
+                    <div class="subscribe-row">
+                        <label class="sr-only-label" for="subscribe-email-terms">Email address</label>
+                        <input type="email" id="subscribe-email-terms" name="email" placeholder="Your email address" autocomplete="email" inputmode="email" maxlength="254" required>
+                        <input type="text" name="company_url" class="subscribe-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+                        <button type="submit">Subscribe</button>
+                    </div>
+                    <p class="subscribe-note">By subscribing you agree to receive marketing emails from StayAtFlorida. See our <a href="privacy.html">Privacy Policy</a>.</p>
+                    <p class="subscribe-msg" role="status" aria-live="polite"></p>
+                </form>
+            </div>            <div class="footer-bottom">
                 <p>&copy; 2026 StayAtFlorida &mdash; Luxury Beachfront Vacation Homes on Florida&rsquo;s Gulf Coast. All rights reserved.</p>
             </div>
         </div>
     </footer>
+    <script src="subscribe.js?v=202612150719" defer></script>
     <!-- CF_BEACON_START -->
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "__CF_BEACON_TOKEN__"}'></script>
     <!-- CF_BEACON_END -->

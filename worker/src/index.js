@@ -8,6 +8,7 @@ import { sendEmail } from './email.js';
 import * as T from './templates.js';
 import { adminLink } from './links.js';
 import { handleAdmin } from './admin.js';
+import { handleSubscribe, handleUnsubscribe } from './subscribers.js';
 import { runScheduled } from './cron.js';
 import { quoteFor, createBooking, onDepositPaid, onBalancePaid, onCheckoutExpired } from './service.js';
 
@@ -154,6 +155,11 @@ async function route(request, env) {
     if (path === '/api/health') return jsonResponse({ ok: true, time: new Date().toISOString() });
 
     if (path === '/api/quote' && (request.method === 'POST' || request.method === 'GET')) return handleQuote(env, request, url);
+
+    if (path === '/api/subscribe' && request.method === 'POST') return handleSubscribe(env, request);
+
+    let um = /^\/unsubscribe\/(\d+)$/.exec(path);
+    if (um && (request.method === 'GET' || request.method === 'POST')) return handleUnsubscribe(env, request, um[1], url.searchParams.get('t') || '');
 
     if (path === '/api/book' && request.method === 'POST') {
         if (!env.LINK_SECRET || !env.STRIPE_SECRET_KEY || !env.STRIPE_WEBHOOK_SECRET) {

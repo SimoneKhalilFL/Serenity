@@ -57,7 +57,7 @@
 
     <main class="legal-page" id="main">
         <h1>Privacy Policy</h1>
-        <p class="legal-updated">Last updated: December 21, 2026</p>
+        <p class="legal-updated">Last updated: December 29, 2026</p>
 
         <p>StayAtFlorida ("we", "us") operates <strong>stayatflorida.com</strong> to list owner-hosted Florida Gulf Coast luxury beachfront vacation homes. This page explains what information we collect and how we use it.</p>
 
@@ -65,6 +65,7 @@
         <ul>
             <li><strong>Contact form.</strong> When you submit the contact or booking-inquiry form, we collect the email address, phone number (if provided), and message you enter. This information is delivered to us as an email through our form-handling provider.</li>
             <li><strong>Direct bookings.</strong> When you book on the site we collect your name, email, phone number, dates, number of guests, the rental agreement you accepted (with the time and your IP address), and payment status. Card details are entered on Stripe&rsquo;s secure page; we never see or store your full card number.</li>
+            <li><strong>Specials email list.</strong> If you type your email address into the &ldquo;Get our specials&rdquo; box on the site, we store that address, the date you signed up, which box you used, and when we last emailed you. Booking guests are not added to this list automatically.</li>
             <li><strong>Basic browser data.</strong> Like most websites, our host may record non-identifying request information (IP, user agent, referring page) for security and operational reasons.</li>
             <li><strong>Availability data.</strong> Availability shown on property pages is merged from the property owner&rsquo;s platform calendars (Airbnb, VRBO, Booking.com) and is stored as static files on this site.</li>
         </ul>
@@ -74,6 +75,7 @@
             <li>To respond to your booking inquiry or question.</li>
             <li>To confirm pricing, availability, and payment details with you directly.</li>
             <li>To process your booking and payments, send confirmations, reminders, check-in and check-out information, and keep a record of your signed rental agreement.</li>
+            <li>If you joined the specials email list, to email you occasional special offers, open dates, and news. Every email has an unsubscribe link, and you can also reply to ask us to remove you. We do not sell or rent the list.</li>
             <li>To keep the site running reliably and safely.</li>
         </ul>
 
@@ -84,7 +86,7 @@
             <li><strong>GitHub Pages</strong> &mdash; hosts the static site.</li>
             <li><strong>Stripe</strong> &mdash; processes card payments, refunds, and the refundable damage-deposit hold. See <a href="https://stripe.com/privacy" rel="noopener" target="_blank">Stripe&rsquo;s privacy policy</a>.</li>
             <li><strong>Cloudflare Workers, D1 and R2</strong> &mdash; run the booking system and store booking records and the PDF copy of your signed agreement.</li>
-            <li><strong>Resend</strong> &mdash; sends booking confirmations and guest messages by email.</li>
+            <li><strong>Resend</strong> &mdash; sends booking confirmations, guest messages, and (if you signed up) our specials emails.</li>
             <li><strong>OpenStreetMap</strong> &mdash; provides the map tiles shown on property pages.</li>
             <li><strong>Cloudflare Web Analytics</strong> &mdash; measures aggregate page traffic. It does not use cookies, does not fingerprint visitors, and does not collect personal data. See <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener" target="_blank">Cloudflare&rsquo;s privacy policy</a> for details.</li>
             <li><strong>Microsoft Clarity</strong> &mdash; records anonymized session behavior (clicks, scrolls, mouse movement) and produces aggregate heatmaps so we can understand which parts of the site are confusing or hard to use. We run Clarity in <em>cookieless</em> mode, meaning no persistent identifier is stored in your browser and sessions cannot be joined across visits. Form fields and text inputs are automatically masked in recordings. See <a href="https://privacy.microsoft.com/en-us/privacystatement" rel="noopener" target="_blank">Microsoft&rsquo;s privacy statement</a> and the <a href="https://learn.microsoft.com/en-us/clarity/faq" rel="noopener" target="_blank">Clarity FAQ</a> for details.</li>
@@ -96,7 +98,7 @@
         <p>We do not sell your data. We use <strong>Cloudflare Web Analytics</strong> (cookie-less) to count page views and <strong>Microsoft Clarity</strong> (configured cookie-less) to record anonymized session behavior for site improvement. We also use the <strong>Meta Pixel</strong> to measure Facebook and Instagram ads; that pixel may store advertising cookies or similar identifiers in your browser. You can block or clear cookies in your browser settings, or use Meta&rsquo;s ad preferences. Our contact form and availability integrations may cause your browser to connect to the third parties listed above when you use those features.</p>
 
         <h2>Your choices</h2>
-        <p>You can contact us anytime at <a href="mailto:floridarental2020@gmail.com">floridarental2020@gmail.com</a> to ask what information we have about you from prior inquiries or bookings, or to request its deletion. We may need to keep booking, payment, and agreement records as long as the law requires for tax and accounting purposes.</p>
+        <p>You can contact us anytime at <a href="mailto:floridarental2020@gmail.com">floridarental2020@gmail.com</a> to ask what information we have about you from prior inquiries or bookings, or to request its deletion. You can leave the specials email list at any time with the unsubscribe link in any of our emails. We may need to keep booking, payment, and agreement records as long as the law requires for tax and accounting purposes.</p>
 
         <h2>Children</h2>
         <p>This site is not directed to children under 13 and we do not knowingly collect information from them.</p>
@@ -107,11 +109,27 @@
 
     <footer class="footer">
         <div class="container">
-            <div class="footer-bottom">
+            <div class="footer-subscribe" data-subscribe="footer-privacy">
+                <div>
+                    <h4>Get our specials</h4>
+                    <p>Be the first to hear about special offers and open dates. No spam, unsubscribe any time.</p>
+                </div>
+                <form class="subscribe-form" novalidate>
+                    <div class="subscribe-row">
+                        <label class="sr-only-label" for="subscribe-email-privacy">Email address</label>
+                        <input type="email" id="subscribe-email-privacy" name="email" placeholder="Your email address" autocomplete="email" inputmode="email" maxlength="254" required>
+                        <input type="text" name="company_url" class="subscribe-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+                        <button type="submit">Subscribe</button>
+                    </div>
+                    <p class="subscribe-note">By subscribing you agree to receive marketing emails from StayAtFlorida. See our <a href="privacy.html">Privacy Policy</a>.</p>
+                    <p class="subscribe-msg" role="status" aria-live="polite"></p>
+                </form>
+            </div>            <div class="footer-bottom">
                 <p>&copy; 2026 StayAtFlorida &mdash; Luxury Beachfront Vacation Homes on Florida&rsquo;s Gulf Coast. All rights reserved.</p>
             </div>
         </div>
     </footer>
+    <script src="subscribe.js?v=202612150719" defer></script>
     <!-- CF_BEACON_START -->
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "__CF_BEACON_TOKEN__"}'></script>
     <!-- CF_BEACON_END -->
