@@ -135,7 +135,7 @@ Rendered by `app.js#renderPriceCalculator`. Structure:
 
 | Line label | Amount | Notes |
 |---|---|---|
-| Nightly Rate | (Sum of nightly rates × seasonalAdjustments) **+ $100 uplift on stays of 3+ nights** | Sub-label: `N nights` (renders below the label). The extended-stay uplift is **baked into this line's value** — no separate row. See MASTER §21 Extended-stay uplift disclosure rule. |
+| Nightly Rate | **[2026-12-23] The extended-stay uplift is removed on the direct site (amount 0 in `config.js`). Direct nightly = VRBO daily rate x 0.97 (VRBO's 3% host fee), card +3%, so the card price is about the VRBO rate. Cleaning fee is $250 (card $258).** (Sum of nightly rates × seasonalAdjustments) **+ $100 uplift on stays of 3+ nights** | Sub-label: `N nights` (renders below the label). The extended-stay uplift is **baked into this line's value** — no separate row. See MASTER §21 Extended-stay uplift disclosure rule. |
 | Cleaning Fee | **$200** | Fixed. Reduced from $250 → $200 on 2026-07-06 (afternoon pass) per owner directive. Paired with the extended-stay uplift above so 3+ night stays are +$56 net vs. prior pricing while 1–2 night stays are $56 cheaper. |
 | Taxes | (Nightly + Cleaning) × 12% | Percentage moved off the label to keep the line clean. Nightly line includes the uplift on 3+ night stays, so tax base grows accordingly. |
 | *— separator —* | | A hairline rule between the last cost line and the total row |
@@ -153,7 +153,7 @@ Rendering rules for the trust note:
 
 **Calculation rules (updated 2026-07-06 afternoon):**
 - Nightly total: sum of `getAdjustedRate(date, property)` across the stay.
-- Extended-stay uplift: if `nights >= 3`, add `property.extendedStayUplift.amount` ($100 for TW2111) to the nightly total. Applied inside `app.js#applyExtendedStayUplift` — same helper called at all four pricing sites so the calculator, the contact-modal booking summary, and the emailed request stay in sync.
+- **[2026-12-23] The extended-stay uplift is removed on the direct site (amount 0 in `config.js`). Direct nightly = VRBO daily rate x 0.97 (VRBO's 3% host fee), card +3%, so the card price is about the VRBO rate. Cleaning fee is $250 (card $258).** (historical) Extended-stay uplift: if `nights >= 3`, add `property.extendedStayUplift.amount` ($100 for TW2111) to the nightly total. Applied inside `app.js#applyExtendedStayUplift` — same helper called at all four pricing sites so the calculator, the contact-modal booking summary, and the emailed request stay in sync.
 - Cleaning fee: fixed from `property.cleaningFee` (now $200 for TW2111).
 - Tax: `(nightlyTotalWithUplift + cleaningFee) × property.taxRate`.
 - Total: `nightlyTotalWithUplift + cleaningFee + tax`. **Resort Registration Fee is NOT in this sum** — it's paid directly to the resort HOA and lives on the `Before You Arrive` card.

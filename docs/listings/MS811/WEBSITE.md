@@ -136,7 +136,7 @@ Rendered by `app.js#renderPriceCalculator`. Structure:
 
 | Line label | Amount | Notes |
 |---|---|---|
-| Nightly Rate | (Sum of nightly rates × seasonalAdjustments) **+ $50 uplift on stays of 3+ nights** | Sub-label: `N nights` (renders below the label). The extended-stay uplift is **baked into this line's value** — no separate row. Per MASTER §21. MS811 uplift is $50 (not $100 like TW2111) because MS811's cleaning fee is unchanged at $250. |
+| Nightly Rate | **[2026-12-23] The extended-stay uplift is removed on the direct site (amount 0 in `config.js`). Direct nightly = VRBO daily rate x 0.97 (VRBO's 3% host fee), card +3%, so the card price is about the VRBO rate. Cleaning fee is $250 (card $258).** (Sum of nightly rates × seasonalAdjustments) **+ $50 uplift on stays of 3+ nights** | Sub-label: `N nights` (renders below the label). The extended-stay uplift is **baked into this line's value** — no separate row. Per MASTER §21. MS811 uplift is $50 (not $100 like TW2111) because MS811's cleaning fee is unchanged at $250. |
 | Cleaning Fee | **$250** | Fixed. Unchanged in the 2026-07-06 pricing pass. |
 | Taxes | (Nightly + Cleaning) × 12% | Percentage moved off the label to keep the line clean. Nightly line includes the uplift on 3+ night stays, so tax base grows accordingly. |
 | *— separator —* | | A hairline rule between the last cost line and the total row |
@@ -148,7 +148,7 @@ Rendered by `app.js#renderPriceCalculator`. Structure:
 
 **Calculation rules (matches TW2111 with MS811-specific values):**
 - Nightly total: sum of `getAdjustedRate(date, property)` across the stay.
-- Extended-stay uplift: if `nights >= 3`, add `property.extendedStayUplift.amount` ($50 for MS811) to the nightly total. Applied inside `app.js#applyExtendedStayUplift`.
+- **[2026-12-23] The extended-stay uplift is removed on the direct site (amount 0 in `config.js`). Direct nightly = VRBO daily rate x 0.97 (VRBO's 3% host fee), card +3%, so the card price is about the VRBO rate. Cleaning fee is $250 (card $258).** (historical) Extended-stay uplift: if `nights >= 3`, add `property.extendedStayUplift.amount` ($50 for MS811) to the nightly total. Applied inside `app.js#applyExtendedStayUplift`.
 - Cleaning fee: fixed from `property.cleaningFee` ($250 for MS811).
 - Tax: `(nightlyTotalWithUplift + cleaningFee) × property.taxRate`.
 - Total: `nightlyTotalWithUplift + cleaningFee + tax`.
