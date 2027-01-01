@@ -297,12 +297,10 @@ Inherits StayAtFlorida standard amenity phrasing:
 
 Inherits StayAtFlorida standard.
 
-- **Temporary — balcony access and Majestic Sun pool:**
+- **Temporary — balcony access:**
   1. The private balcony will not be accessible November 24–December 11, 2026.
   2. Gulf views remain from inside the condo. Beach access is unchanged.
-  3. The Majestic Sun pool is closed during December 2026. Other pools at Seascape Resort remain open.
-  - **11 Dec 2026 (once):** delete sentences 1 and 2 only. Leave sentence 3. If those two sentences are already gone, do not run again.
-  - **1 Jan 2027 (once):** delete sentence 3: `The Majestic Sun pool is closed during December 2026. Other pools at Seascape Resort remain open.` If that sentence is already gone, do not run again.
+  - **11 Dec 2026 (once):** delete sentences 1 and 2 only. If those two sentences are already gone, do not run again.
   - Do not message guests. Live posting is Airbnb + VRBO only (Westlight / Majestic Sun). Skip Booking.com. Do not touch Twenty First / Tidewater.
 - No smoking, no vaping
 - No parties or events
@@ -583,6 +581,7 @@ FAQ SEO note: 10 items in FAQPage JSON-LD is inside Google's guidance ceiling. F
 
 | Date | Section | Change | Author |
 |---|---|---|---|
+| 2027-01-01 | §16 Temporary Majestic Sun pool notice | 1 Jan 2027 one-shot: dropped sentence 3 (`The Majestic Sun pool is closed during December 2026. Other pools at Seascape Resort remain open.`) from source copy. Westlight / Majestic Sun only. Did not message guests. Did not touch Booking.com, Twenty First, or Tidewater. Live Airbnb Other details (`42299567`) and VRBO custom house rules (`1892927`) still contained that sentence at run time; this environment has no host-dashboard session, so live deletion remains an owner paste in those two fields. Turn the 1 Jan automation off after this 2027 run. Do not repeat in later years. | Hospitality Expert + Cursor |
 | 2026-12-23 | §21 Direct pricing | Owner: direct site = VRBO daily rate x 0.97 (3% host fee), card +3%; extended-stay uplift removed (`config.js` amount 0); cleaning $250 / $258 card. Same day: Booking.com PriceLabs offset +30% -> +5%; Mar x1.16, May x1.10, Jun x1.11, Jul x1.08 raised toward market p50 on Airbnb, VRBO and Booking.com; Oct left high on purpose (events). | Cursor | Guests book 12 months ahead; PriceLabs/host calendars stay priced 18+ months. Copy Moon Crush / Jeepalooza / Thunder Beach rows year-forward. Isolated closed nights stay owner-blocked. | Revenue Manager + Cursor |
 | 2026-09-14 | §16 Temporary balcony and pool notice | Owner-approved listing note for Airbnb and VRBO (Westlight only). Three sentences: (1) private balcony not accessible Nov 24–Dec 11, 2026; (2) Gulf views remain from inside; beach access unchanged; (3) Majestic Sun pool closed during December 2026, other Seascape Resort pools remain open. No guest messages. Skip Booking.com. Scheduled one-shot removals: drop sentences 1 and 2 on 11 Dec 2026; drop sentence 3 on 1 Jan 2027. | Hospitality Expert + Cursor |
 | 2026-07-02 | Response time + beach service | Response time tightened `24 hours` → `2 hours` (matches TW2111). Beach service language updated: still no claim that WE provide beach service, but we DO inform guests that vendor-supplied chair/umbrella rental is available on the beach as a paid option. See TW2111 MASTER §15 for canonical approved language table. | Content Sync Agent |
